@@ -184,9 +184,130 @@ Mail stays in ignored `.data/commerce/mail/messages.jsonl`. No external
 payment or fulfilment service was used. The control exercises Woo directly.
 The React checkout still uses the original simulator.
 
+## Phase 5 completed on 30 December 2026
+
+The Next.js server now uses Woo Store API products and WordPress media.
+The public extension in `commerce/mu-plugins/catalogue.php` maps the
+importer's immutable source ID to each Woo product, with tracked stock,
+size IDs and prices. Favourites and product paths retain the source ID.
+Existing basket line strings remain compatible with saved sessions.
+The adapter validates GBP pence, decodes formatted text and rejects
+duplicate identities, partial pages and invalid responses. Product
+reviews use public display fields only. No ratings were invented for
+the unrated fixtures.
+
+### Acceptance checks
+
+Ran in this clone using Node 24.15.0, the existing isolated shop on 8898
+with photos imported, and disposable SQLite. npm warned about newer Node
+requirements for wp-env dependencies. The shop was already running.
+
+| Command | Observed result |
+| --- | --- |
+| `npm run lint`, `npm run test:ci` | Passed, 45 server and 31 Jest tests. Includes stock limits, sale prices, HTML, review fields, pagination, admin invalidation and failed reads. |
+| `npm run test:storybook` | 9 Chromium tests passed in 3 files. |
+| `npm run build` | Compiled, type checked and generated 19 static pages. Catalogue routes and sitemap are dynamic. |
+| `node tests/baseline.mjs` | 33 journey screenshots at 1440, 390 and 320 CSS pixels plus an outage screenshot. No page exceptions in the journeys, no document overflow and zero DummyJSON requests with both server and browser access blocked. |
+| `node .data/admin5.mjs` (ignored local probe) | Authenticated Woo admin REST edit of MINI-194 appeared in the running Next API. Restored and verified the original title. See `.data/admin5.log`. |
+
+The two public Store API pages returned 100 and 94 visible records.
+Five Next API pages at 48 per page reproduced all 194 source IDs in order,
+60 sizes and no hidden trading fixtures. Products 2 and 3 had zero and one
+unit. Product 4 cost £9.99 against £12.99 regular. Product 83 mapped to
+Woo ID 94 and size IDs 95–98 with 0/1/5/8 units. Each session exercised
+mascara suggestions, sorted beauty products, a saved favourite, gallery
+switching, disabled S, selected M, drawer, basket and a £33.49 simulated
+order through history. Checkout now reads Woo afresh, with local
+reservations and simulated orders retained until Phase 7.
+
+To repeat the edit, change the title of MINI-194 in Woo admin, reload
+`/api/products?page=5&pageSize=48`, check ID 194, restore the original
+and reload again. The first probe detected WordPress's curly apostrophe
+before making any edit. The comparison and search now handle that
+typography. The outage test intercepted server requests to port 8898.
+The catalogue API returned 503 and the detail route showed a retry
+screen without a price. Restoring access and pressing Try again
+returned the original product. The expected error appears in the replay log.
+
+### Visual review and limitations
+
+Compared `.data/woo-lDHSv1/compare-{1440,390,320}.png` with the Phase 1
+captures in `.data/baseline-SFylr1/`. Local photos replace the baseline
+image stubs. The sale changed the beauty sort order, unavailable options
+are disabled and detail pages show stock and SKU. The existing information
+card adds 130 pixels to the simple and clothing pages on both mobile
+widths. The other 29 page heights matched. No CSS changes were needed.
+The expanded replay and machine-readable results are in `.data/woo-fGYzuQ/`.
+Keep all SQLite files, credentials and local logs private.
+
+A cold read took about eight seconds locally. The first replay timed out
+on a missing revision file. Woo now initialises it on startup, and Next
+allows 15 seconds per request. Public products can be reused for 60 seconds
+after checking that file. An API-only failure with static files still
+reachable can take up to that interval to surface. Checkout bypasses this
+cache. The fixture expects tracked stock, mapped products and GBP.
+Live reviews were absent, so rating and review mapping used test payloads.
+
+## Phase 6 completed on 30 December 2026
+
+The server-side adapter in `src/features/shop/cart.ts` stores Woo's cart
+token in the private session record. The browser receives an opaque
+MiniStore cookie, favourites and a validated GBP quote. Cart requests
+use no-store and send the token only in a header. Item keys and shipping
+rate IDs are resolved from the current cart. Quantities and drawer
+feedback update optimistically. Totals wait for Woo. Rejected writes
+read back the cart without replaying the mutation.
+
+### Acceptance checks
+
+Used Node 24.15.0, the running isolated fixture on 8898 with photos,
+production Next.js on loopback and disposable SQLite.
+
+| Command | Observed result |
+| --- | --- |
+| `npm run lint`, `npm run test:ci` | Passed. 46 server and 31 component tests, including private token handling, rejection recovery, changed quotes and drawer rollback. |
+| `npm run test:storybook` | All 9 Chromium tests passed in 3 files. Vite warned about loading the TypeScript config as CommonJS. |
+| `npm run build` | Compiled and type checked. Generated 19 static pages. |
+| `node tests/baseline.mjs` | 28 journey screenshots plus outage capture and results.json under `.data/woo-IBhQ3B/`. Zero horizontal overflow, page exceptions or DummyJSON requests. The expected simulated outage recovered on retry. |
+| `node .data/admin6.mjs` (ignored local probe) | Changed MINI-194 through authenticated Woo admin REST. Checkout paused for review. Restored and verified both fields. See `.data/admin6.log`. |
+
+The desktop replay kept a £9.99 simple item in a second browser context
+while the first held separate M and L lines for MINI-83 after refresh.
+Woo rejected an extra M. The subtotal stayed at £59.98. Increasing L and
+removing M produced £89.97 then £59.98. Premium gave £64.48. An expired
+coupon failed, mini-five gave £59.48 across refresh, and removal restored
+£64.48. Replacing the private token with an invalid value in the test
+database emptied only that cart. Favourites survived and a new £9.99
+basket persisted. This exercised token loss without waiting for expiry.
+
+To repeat the admin check, add two MINI-194 units, record the original
+price and stock, then set the regular price to £17.23 and stock to one.
+Continue from the unchanged basket. Woo automatically reduced the
+quantity to one in this fixture. The first probe expected an unavailable
+line, which missed that correction. The storefront now compares the
+displayed quote with a fresh read and pauses on changes. The second
+click showed £20.73 with Standard delivery. Restore both fields afterwards.
+
+### Visual review and limitations
+
+Compared decoded screenshots against `.data/woo-fGYzuQ/` at 1440, 390
+and 320 CSS pixels. Basket pages matched exactly. Outside checkout, the
+only differences were the small second gallery thumbnail on desktop
+(including behind the drawer) and 12 pixels around the 390 suggestion
+panel. No CSS changed. Checkout is shorter by 150, 174 and 218 pixels
+respectively because the reservation and payment simulator were replaced
+by review and availability messages. Delivery fields and the order
+summary retain their existing layout.
+
+The adapter supports the fixture's single GB package, three rate labels,
+one coupon at a time and tax-free GBP calculations. Old simulated basket
+lines are ignored. The simulator remains server-only for historical tests.
+No order was submitted, no local inventory was reserved and confirmation
+and history are excluded from this replay. Keep SQLite and local logs private.
+
 ## Next up
 
-Phase 5 replaces the browsing feed with a validated server-side Woo
-adapter. Keep the 194 source identities, URLs, favourites, search,
-galleries and recommendations. Exclude hidden fixtures. Test admin edits,
-DummyJSON blocking, outage recovery and visual parity with Phase 1.
+Phase 7 connects the same basket to Woo checkout with cash on delivery.
+Validate UK addresses, reconcile timeouts and duplicate submissions, test
+last-unit competition and reservation release, then verify stock, captured
+mail, confirmation, session-private history and cancellation in Woo.

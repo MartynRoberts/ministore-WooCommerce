@@ -24,6 +24,7 @@ export default function ProductCard({
   onToggleFavourite,
   onAddToBasket,
 }: Props) {
+  const option = getVariants(product).find(variant => variant.stock !== 0);
   const detailImage = product.images?.[0];
   const displayImage = detailImage ?? product.image;
 
@@ -53,12 +54,13 @@ export default function ProductCard({
           <h3 className="my-2 min-h-[48px]">{product.title}</h3>
         )}
 
-        <p className="font-bold">{formatGBP(product.price)}</p>
+        <p className="font-bold">{formatGBP(option?.price ?? product.price)}</p>
       </Link>
       <div className="mt-4 flex gap-2">
         <AddToBasketButton
           className="flex-1"
-          onAdd={() => onAddToBasket(product, getVariants(product)[0].id)}
+          available={Boolean(option)}
+          onAdd={() => option && onAddToBasket(product, option.id)}
         />
         <FavouriteButton isFavourite={isFavourite} onToggle={() => onToggleFavourite(product.id, product.title)} />
       </div>

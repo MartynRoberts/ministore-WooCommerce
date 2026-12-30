@@ -6,10 +6,10 @@ const path = require('node:path');
 const os = require('node:os');
 const vm = require('node:vm');
 const ts = require('typescript');
-function load(file, imports = {}) {
+function load(file, imports = {}, globals = {}) {
   const exports = {};
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(code, { exports, require: id => id === 'server-only' ? {} : id in imports ? imports[id] : require(id), process, console });
+  vm.runInNewContext(code, { exports, require: id => id === 'server-only' ? {} : id in imports ? imports[id] : require(id), process, console, AbortSignal, ...globals });
   return exports;
 }
 const basket = load('src/features/basket/utils/basket.ts');
@@ -93,6 +93,23 @@ test('SQLite persists sessions across reopen, isolates users and rolls back fail
     fs.rmdirSync(directory);
   }
 });
+test('Woo sizes retain saved keys and reject quantities exceeding size stock', () => {
+  const shirt = { ...product, wooId: 94, sizes: [
+    { id: 95, label: 'S', stock: 0, price: 20 },
+    { id: 96, label: 'M', stock: 1, price: 18 },
+  ] };
+  const shop = basket.emptyShop();
+  const [small, medium] = basket.getVariants(shirt);
+  assert.equal(medium.wooId, 96);
+  assert.equal(medium.id, variants[1].id);
+  assert.throws(() => basket.updateLine(shop, shirt, small.id, 1));
+  basket.updateLine(shop, shirt, medium.id, 1);
+  assert.throws(() => basket.updateLine(shop, shirt, medium.id, 1, true));
+  assert.equal(basket.quoteBasket(shop, [shirt]).subtotal, 1800);
+  shirt.sizes[1].stock = 0;
+  assert.equal(basket.quoteBasket(shop, [shirt]).canCheckout, false);
+});
+
 test('server actions issue opaque cookies and calculate authoritative session results', async () => {
   const store = storage.openShopStore(':memory:');
   const jar = new Map();
@@ -100,10 +117,41 @@ test('server actions issue opaque cookies and calculate authoritative session re
   const related = { ...product, id: 3, title: 'Linen shirt', stock: 5 };
   const unavailable = { ...product, id: 4, stock: 0 };
   const unrelated = { ...product, id: 5, category: 'fragrances' };
+  const shirt = { ...product, wooId: 10, sizes: [{ id: 11, label: 'S', stock: 2 }] };
+  const api = { getProduct: async id => id === 1 ? shirt : null, getProducts: async () => [shirt, related, unavailable, unrelated] };
+  let quantity = 0;
+  let token;
+  const currency = { currency_code: 'GBP', currency_minor_unit: 2 };
+  const cart = load('src/features/shop/cart.ts', {
+    '@/lib/api': { api }, '@/lib/database/shop-store': { getShopStore: () => store },
+    '@/features/basket/utils/basket': basket,
+  }, { fetch: async (url, init) => {
+    assert.equal(init.cache, 'no-store');
+    assert.equal(init.headers['Cart-Token'], token);
+    assert(!url.includes('secret'));
+    token = 'secret';
+    if (init.body) {
+      const data = JSON.parse(init.body);
+      if (url.endsWith('/add-item')) assert.equal(data.id, 11);
+      else assert.equal(data.key, 'opaque-key');
+      if (data.quantity > 2) return { ok: false };
+      quantity = data.quantity ?? 0;
+    }
+    const amount = String(quantity * 1999);
+    return { ok: true, headers: new Headers({ 'Cart-Token': token }), json: async () => ({
+      items: quantity ? [{ id: 11, quantity, key: 'opaque-key', quantity_limits: { maximum: 2 },
+        prices: { ...currency, price: '1999' }, totals: { ...currency, line_subtotal: amount } }] : [],
+      coupons: [], errors: [], shipping_rates: quantity ? [{ package_id: 0, shipping_rates: [
+        { ...currency, name: 'Standard', rate_id: 'flat_rate:17', selected: true, price: '350' },
+      ] }] : [],
+      totals: { ...currency, total_shipping: quantity ? '350' : null, total_items: amount,
+        total_discount: '0', total_tax: '0', total_fees: '0', total_price: quantity ? String(+amount + 350) : '0' },
+    }) };
+  } });
   const actions = load('src/features/shop/actions/shop.ts', {
     'next/headers': { cookies: async () => ({ get: name => jar.has(name) ? { value: jar.get(name) } : undefined, set: (name, value, options) => { jar.set(name, value); cookieOptions.push(options); } }) },
     'next/cache': { revalidatePath() {} },
-    '@/lib/api': { api: { getProduct: async id => id === 1 ? product : null, getProducts: async () => [product, related, unavailable, unrelated] } },
+    '@/lib/api': { api }, '../cart': cart,
     '@/lib/database/shop-store': { getShopStore: () => store },
     '@/features/basket/utils/basket': basket,
     '@/features/products/utils/recommendations': load('src/features/products/utils/recommendations.ts'),
@@ -112,11 +160,15 @@ test('server actions issue opaque cookies and calculate authoritative session re
     assert.equal((await actions.getShopSession()).basket.count, 0);
     assert.equal(jar.size, 0);
     const added = await actions.addToBasket(1, variants[0].id);
+    assert.doesNotMatch(JSON.stringify(added), /secret|opaque-key/);
     assert.equal(added.basket.total, 2349);
     assert.equal(Array.from(added.recommendations, item => item.id).join(','), '3');
     assert.match(jar.get('ministore_session_v2'), /^[a-f0-9]{64}$/);
     assert.equal(cookieOptions[0].httpOnly, true);
     assert.equal((await actions.setBasketQty(variants[0].id, 2)).basket.count, 2);
+    const rejected = await actions.setBasketQty(variants[0].id, 3);
+    assert.match(rejected.cartError, /stock/);
+    assert.equal(rejected.basket.count, 2);
     await assert.rejects(actions.setBasketQty(variants[0].id, -1));
     await assert.rejects(actions.addToBasket(2, 'dummyjson-2-standard'));
     await assert.rejects(actions.setDelivery('free-standard'));

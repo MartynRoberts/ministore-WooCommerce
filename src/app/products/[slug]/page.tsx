@@ -10,7 +10,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const id = Number(slug);
   if (!Number.isInteger(id) || id <= 0) return { title: "Product not found", robots: { index: false, follow: false } };
-  const product = await api.getProduct(id).catch(() => null);
+  const product = await api.getProduct(id).catch(() => undefined);
+  if (product === undefined) return { title: "Product unavailable" };
   if (!product) return { title: "Product not found", robots: { index: false, follow: false } };
   const title = `${product.title} – ${formatGBP(product.price)}`;
   const description = product.description.slice(0, 160);
@@ -34,9 +35,9 @@ export default async function ProductDetailPage({
   const id = Number(slug);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const product = await api.getProduct(id).catch(() => null);
-//await new Promise((resolve) => setTimeout(resolve, 2000)); // Delay can be introduced to see the loading page longer if needed
-  if (!product) notFound();
+  const record = await api.getProduct(id);
+  if (!record) notFound();
+  const product = record.reviewCount ? { ...record, reviews: await api.reviews(record.wooId) } : record;
 
   const allProducts = await api.getProducts();
 
@@ -47,7 +48,7 @@ export default async function ProductDetailPage({
     "@type": "Product",
     name: product.title,
     description: product.description,
-    image: product.images?.length ? product.images : [product.image],
+    image: (product.images?.length ? product.images : [product.image]).map(path => new URL(path, getSiteUrl()).href),
     sku: product.sku,
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
     offers: {

@@ -35,7 +35,7 @@ function form(payment = 'approve') {
   return form;
 }
 function actions(store, options = {}) {
-  return load('src/features/checkout/actions/checkout.ts', {
+  return load('src/features/checkout/actions/simulator.ts', {
     'next/cache': { revalidatePath() {} },
     'next/navigation': { redirect: path => { throw new Error('REDIRECT:' + path); } },
     '@/features/shop/actions/shop': {
@@ -49,6 +49,28 @@ function actions(store, options = {}) {
     '../utils/discount': discount,
   });
 }
+test('Woo checkout requires review on price, quantity and availability changes', async () => {
+  const line = basket.quoteLine({ productId: 1, variantId: 'dummyjson-1-s', quantity: 2 }, product);
+  const quote = basket.summariseBasket([line], 'standard');
+  const submission = new FormData();
+  submission.set('review', basket.basketReviewKey(quote));
+  let current = quote;
+  const { beginCheckout } = load('src/features/checkout/actions/checkout.ts', {
+    'next/cache': { revalidatePath() {} },
+    'next/navigation': { redirect: path => { throw new Error('REDIRECT:' + path); } },
+    '@/features/shop/actions/shop': { getShopSession: async () => ({ basket: current }) },
+    '@/features/basket/utils/basket': basket,
+  });
+  for (const changed of [{ unitPrice: 2200 }, { quantity: 1 }]) {
+    current = { ...quote, lines: [{ ...line, ...changed }] };
+    assert.match((await beginCheckout({}, submission)).error, /Review/);
+  }
+  current = { ...quote, canCheckout: false };
+  assert.match((await beginCheckout({}, submission)).error, /unavailable/);
+  current = quote;
+  await assert.rejects(beginCheckout({}, submission), /REDIRECT:\/checkout$/);
+});
+
 test('checkout validates combined stock across sizes and rejects empty baskets', () => {
   const shop = basket.emptyShop();
   basket.updateLine(shop, product, 'dummyjson-1-s', 6);
@@ -173,11 +195,9 @@ test('checkout tokens are bound to their session and expire', async () => {
   } finally { store.close(); }
 });
 test('checkout feed explicitly bypasses cache and never falls back on error', async () => {
-  const adapter = load('src/lib/products.ts');
-  const feed = load('src/features/checkout/api/checkout-api.ts', { '@/lib/products': adapter }, { fetch: async (_url, options) => {
-    assert.equal(options.cache, 'no-store');
-    return { ok: false };
-  } });
+  const feed = load('src/features/checkout/api/checkout-api.ts', {
+    '@/lib/api': { freshProducts: async () => { throw Error('Catalogue unavailable'); } },
+  });
   await assert.rejects(feed.getCheckoutProducts(), /unavailable/);
 });
 

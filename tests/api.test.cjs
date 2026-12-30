@@ -15,9 +15,19 @@ function load(path, imports = {}, fetch) {
 }
 const adapter = load('src/lib/products.ts');
 const raw = snapshot.products[0];
+const woo = load('src/lib/woo.ts', { './products': adapter, entities: require('entities'), zod: require('zod') });
+const row = source => ({
+  id: source + 300, name: 'Blue &#38; Black', description: '<p>Cotton</p>', sku: 'edited',
+  type: 'simple', categories: [{ slug: 'tops' }], tags: [], brands: [], images: [],
+  is_in_stock: true, is_purchasable: true, average_rating: '4.5', review_count: 2,
+  prices: { currency_code: 'GBP', currency_minor_unit: 2, price: '999', regular_price: '1299' },
+  extensions: { ministore: { source, stock: 1, sizes: [] } },
+});
 function api(fetch) {
-  return load('src/lib/api.ts', { '@/data/products.json': snapshot, './products': adapter }, fetch).api;
+  return load('src/lib/api.ts', { './woo': woo, react: { cache: fn => fn } }, fetch).api;
 }
+const marker = () => new Response('a'.repeat(36));
+const page = (items, total = items.length) => Response.json(items, { headers: { 'X-WP-Total': String(total) } });
 test('normalises the full snapshot and maps thumbnail to image', () => {
   const products = adapter.normaliseProducts(snapshot);
   assert.equal(products.length, snapshot.total);
@@ -50,37 +60,74 @@ test('rejects malformed products and envelopes', () => {
   }
   assert.throws(() => adapter.normaliseProducts([]));
 });
-test('list requests all products and detail uses the same model', async () => {
-  const urls = [];
-  const client = api(async (url) => {
-    urls.push(url);
-    return { ok: true, json: async () => url.includes('?') ? snapshot : raw };
+test('Woo pagination, stable identities and edits use the public feed', async () => {
+  const rows = Array.from({ length: 101 }, (_, i) => row(i + 1));
+  let revision = marker;
+  const client = api(async (url, options) => {
+    assert.equal(options.cache, 'no-store');
+    if (url.endsWith('.txt')) return revision();
+    assert.match(url, /catalog_visibility=visible/);
+    return page(url.endsWith('page=1') ? rows.slice(0, 100) : rows.slice(100), 101);
   });
-  const products = await client.getProducts();
-  assert.deepEqual(await client.getProduct(raw.id), products[0]);
-  assert.equal(urls[0], 'https://dummyjson.com/products?limit=0');
-});
-test('404 and invalid IDs return null without substituting another product', async () => {
-  let calls = 0;
-  const client = api(async () => { calls++; return { status: 404, ok: false }; });
+  assert.equal((await client.getProducts()).length, 101);
+  assert.equal((await client.getProduct(101)).wooId, 401);
+  rows[100].name = 'New';
+  revision = () => new Response('b'.repeat(36));
+  assert.equal((await client.getProduct(101)).title, 'New');
+  assert.equal(await client.getProduct(999), null);
   assert.equal(await client.getProduct(0), null);
-  assert.equal(calls, 0);
-  assert.equal(await client.getProduct(raw.id), null);
 });
-test('network, HTTP, JSON and schema failures use the same-provider snapshot', async () => {
-  for (const fetch of [
-    async () => { throw new Error('offline'); },
-    async () => ({ ok: false, status: 503 }),
-    async () => ({ ok: true, json: async () => { throw new Error('bad JSON'); } }),
-    async () => ({ ok: true, json: async () => ({ unexpected: true }) }),
-  ]) {
-    const client = api(fetch);
-    assert.equal((await client.getProducts()).length, snapshot.products.length);
-    assert.equal((await client.getProduct(raw.id)).title, raw.title);
-    assert.equal(await client.getProduct(999999), null);
+test('Woo maps GBP, HTML, rating, local images and size stock', () => {
+  const input = row(83);
+  input.type = 'variable';
+  input.extensions.ministore.sizes = [{ id: 12, label: 'S', stock: 0, price: '999' }, { id: 13, label: 'M', stock: 1, price: '1299' }];
+  input.images = [{ src: 'http://localhost:8898/wp-content/uploads/2026/photo.webp' }];
+  const p = woo.wooProduct(input);
+  assert.equal(p.title, 'Blue & Black');
+  assert.equal(p.description, 'Cotton');
+  assert.equal(p.rating, 4.5);
+  assert.equal(p.image, '/woo-media/2026/photo.webp');
+  assert.equal(p.price, 9.99);
+  assert.equal(p.regularPrice, 12.99);
+  assert.equal(Math.round(p.discountPercentage), 23);
+  assert.equal(p.sizes[0].stock, 0);
+  assert.equal(p.sizes[1].id, 13);
+  assert.equal(p.sizes[1].price, 12.99);
+  assert.equal(woo.wooProduct(row(1)).image, '/product-placeholder.svg');
+  for (const change of [{ currency_code: 'USD' }, { currency_minor_unit: 0 }, { price: '2.50' }]) {
+    assert.throws(() => woo.wooProduct({ ...input, prices: { ...input.prices, ...change } }));
   }
 });
+test('Woo reviews keep only public display fields', () => {
+  const [review] = woo.wooReviews.parse([{
+    reviewer: 'Alex', reviewer_email: 'private@example.com', review: '<p>Light &amp; soft</p>',
+    date_created: '2026-12-30T11:00:00', rating: 4,
+  }]);
+  assert.equal(review.comment, 'Light & soft');
+  assert.equal(review.rating, 4);
+  assert.equal(review.reviewerName, 'Alex');
+  assert.equal(review.reviewer_email, undefined);
+});
 
+test('failed or inconsistent Woo reads never supply demo products', async () => {
+  for (const fail of [
+    () => { throw Error('offline'); }, () => new Response(null, {status: 503}),
+    () => new Response('invalid'), () => page([{}]), () => page([row(1), row(1)]),
+    () => page([row(1)], 101),
+  ]) {
+    const client = api(async url => url.endsWith('.txt') ? marker() : fail());
+    await assert.rejects(client.getProducts());
+    await assert.rejects(client.getProduct(1));
+  }
+  let offline = false;
+  const client = api(async url => {
+    if (offline) throw Error('offline');
+    return url.endsWith('.txt') ? marker() : page([row(1)]);
+  });
+  assert.equal((await client.getProducts()).length, 1);
+  offline = true;
+  await assert.rejects(client.getProducts());
+});
 
 const catalogue = load('src/features/products/utils/catalogue-query.ts');
 const fixture = [
@@ -137,6 +184,11 @@ test('catalogue search includes normalised tags and brands', () => {
   ];
   assert.deepEqual(ids(catalogue.queryCatalogue(rich, query('search=summer'))), [1]);
   assert.deepEqual(ids(catalogue.queryCatalogue(rich, query('search=acme'))), [1]);
+});
+
+test('saved searches still match WordPress smart punctuation', () => {
+  const watch = { ...fixture[0], title: 'Women’s Wrist Watch' };
+  assert.deepEqual(ids(catalogue.queryCatalogue([watch], query("q=women's"))), [1]);
 });
 
 const recommendation = load('src/features/products/utils/recommendations.ts');

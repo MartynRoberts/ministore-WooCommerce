@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import type { CatalogueResult } from "../utils/catalogue-query";
 import type { Product } from "@/types";
 
 export function useProducts() {
@@ -8,31 +8,38 @@ export function useProducts() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
     const run = async () => {
       try {
         setLoading(true);
         setError(null);
 
-        const data = await api.getProducts();
+        const data: Product[] = [];
+        for (let page = 1; ; page++) {
+          const response = await fetch(`/api/products?pageSize=48&page=${page}`, { signal: controller.signal });
+          if (!response.ok) throw new Error("Failed to load products");
+          const result: CatalogueResult = await response.json();
+          data.push(...result.items);
+          if (page >= result.totalPages) break;
+        }
 
-        if (!cancelled) setProducts(data);
+        if (!controller.signal.aborted) setProducts(data);
       } catch (e: unknown) {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           const message =
             e instanceof Error ? e.message : "Failed to load products";
           setError(message);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     run();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, []);
 

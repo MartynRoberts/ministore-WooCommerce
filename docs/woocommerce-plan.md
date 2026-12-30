@@ -2,7 +2,7 @@
 
 ## Start here for Codex
 
-Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 4 are complete. See [acceptance evidence](woocommerce-progress.md) and continue with Phase 5.** Do not clone again. Follow the scope requested in the new chat.
+Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 6 are complete. See [acceptance evidence](woocommerce-progress.md) and continue with Phase 7.** Do not clone again. Follow the scope requested in the new chat.
 
 The source is sibling repo `ministore`, clean main at `8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. The clone initially matched that commit and has no remote. No local environment files, databases, dependencies or deployment links were copied. The inherited GitHub workflow deploys on pushes to main. Review it and the existing Chromatic script before connecting any remote or external service. Keep this work local. Do not use source project credentials, push, deploy or run publishing scripts.
 
@@ -52,15 +52,15 @@ Use one commerce provider per session. Never combine a Woo cart with local prici
 
 ### 5. Replace MiniStore's product feed with WooCommerce
 
-- [ ] Start with src/lib/api.ts, src/lib/products.ts, src/types and src/app/api/products. Map validated Woo responses into the existing product contract. Handle pagination beyond the first page, currency minor units, sale prices, media, stock and variation IDs. Preserve bookmarkable product URLs and map favourites by stable identity.
-- [ ] Preserve category facets, search debounce and cancellation, sorting, pagination, recommendations, galleries, ratings and useful empty states. Keep existing React components, CSS modules, Tailwind and Storybook. Verify catalogue refresh after an admin edit.
+- [x] Start with src/lib/api.ts, src/lib/products.ts, src/types and src/app/api/products. Map validated Woo responses into the existing product contract. Handle pagination beyond the first page, currency minor units, sale prices, media, stock and variation IDs. Preserve bookmarkable product URLs and map favourites by stable identity.
+- [x] Preserve category facets, search debounce and cancellation, sorting, pagination, recommendations, galleries, ratings and useful empty states. Keep existing React components, CSS modules, Tailwind and Storybook. Verify catalogue refresh after an admin edit.
 
 **Pass when** browsing works with DummyJSON blocked, screenshot differences are reviewed and a Woo outage shows a recoverable state without substituting demo stock or prices.
 
 ### 6. Connect the existing basket to WooCommerce
 
-- [ ] Adapt src/features/shop/providers/ShopProvider.tsx, shop actions and basket utilities. Preserve drawer feedback, optimistic updates, favourites and delivery selection. Reconcile every write against Woo totals and restore the correct UI after rejected changes.
-- [ ] Associate each private MiniStore session with its own [Woo cart token](https://developer.woocommerce.com/docs/apis/store-api/cart-tokens/). Keep tokens out of URLs, logs and shared caches. Handle expiry, returning visits, cart line keys, variation changes, coupons and shipping rate IDs.
+- [x] Adapt src/features/shop/providers/ShopProvider.tsx, shop actions and basket utilities. Preserve drawer feedback, optimistic updates, favourites and delivery selection. Reconcile every write against Woo totals and restore the correct UI after rejected changes.
+- [x] Associate each private MiniStore session with its own [Woo cart token](https://developer.woocommerce.com/docs/apis/store-api/cart-tokens/). Keep tokens out of URLs, logs and shared caches. Handle expiry, returning visits, cart line keys, variation changes, coupons and shipping rate IDs.
 
 **Pass when** two browser sessions stay isolated, refresh preserves a basket, sizes remain separate, and price or stock changes are reconciled before purchase.
 

@@ -135,7 +135,7 @@ export default function BasketDrawer() {
         <div className="grid gap-3 py-5">
           {lines.length > 0 && <>
             {confirmation && <p className="flex justify-between text-sm"><span className="text-text-muted">Items in basket</span><strong>{basket.count}</strong></p>}
-            <p className="flex justify-between font-semibold"><span>Subtotal</span><strong>{money(basket.subtotal)}</strong></p>
+            <p className="flex justify-between font-semibold"><span>Subtotal</span><strong>{pending ? "Updating…" : money(basket.subtotal)}</strong></p>
             <p className="text-sm text-text-muted">Delivery calculated at checkout.</p>
           </>}
           {confirmation?.status === "error" ? (

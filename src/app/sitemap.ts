@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: product.meta?.updatedAt ? new Date(product.meta.updatedAt) : undefined,
       changeFrequency: "weekly" as const,
       priority: 0.8,
-      images: product.images?.length ? product.images : [product.image],
+      images: (product.images?.length ? product.images : [product.image]).map(path => new URL(path, baseUrl).href),
     })),
   ];
 }

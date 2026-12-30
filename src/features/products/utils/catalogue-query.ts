@@ -33,12 +33,15 @@ export function parseCatalogueQuery(params: URLSearchParams): CatalogueQuery {
   };
 }
 
+// WordPress typography can turn straight apostrophes in saved searches into curly ones.
+const searchable = (value: string) => value.toLowerCase().replaceAll("’", "'");
+
 /** Category counts reflect search/favourites, before the selected category. */
 export function queryCatalogue(products: Product[], query: CatalogueQuery, favourites: number[] = []): CatalogueResult {
-  const terms = query.search.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = searchable(query.search).split(/\s+/).filter(Boolean);
   const favouriteIds = new Set(favourites);
   const matching = products.filter(product => {
-    const text = `${product.title} ${product.description} ${product.category} ${product.brand ?? ""} ${(product.tags ?? []).join(" ")}`.toLowerCase();
+    const text = searchable(`${product.title} ${product.description} ${product.category} ${product.brand ?? ""} ${(product.tags ?? []).join(" ")}`);
     return terms.every(term => text.includes(term)) && (!query.favouritesOnly || favouriteIds.has(product.id));
   });
   const counts = new Map<string, number>();
@@ -52,7 +55,7 @@ export function queryCatalogue(products: Product[], query: CatalogueQuery, favou
       case "a-z": order = a.title.localeCompare(b.title); break;
       case "z-a": order = b.title.localeCompare(a.title); break;
       default: {
-        const score = (product: Product) => terms.filter(term => product.title.toLowerCase().includes(term)).length;
+        const score = (product: Product) => terms.filter(term => searchable(product.title).includes(term)).length;
         order = score(b) - score(a);
       }
     }

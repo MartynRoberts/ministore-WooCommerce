@@ -2,7 +2,10 @@
 
 Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerce-plan.md).
 See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
-The Next.js storefront still uses the original MiniStore feed and demo checkout.
+Next.js reads products, images and private baskets from the isolated
+WooCommerce shop. Favourites stay in MiniStore. Checkout supports delivery
+and coupon review. **Order submission is disabled until Phase 7** connects
+cash on delivery. No local stock is reserved or simulated payment taken.
 
 ## Local WooCommerce development
 
@@ -68,7 +71,7 @@ populate featured images and galleries. The command caches all 668 WebPs
 under ignored `commerce/cli/media/` and imports 474 full-size photos.
 WooCommerce creates its own thumbnails. Existing custom images and galleries
 are preserved. Rerun after an interruption to resume. The Next.js catalogue
-remains independent. See the [media review](docs/woocommerce-progress.md)
+uses the same media through the local `/woo-media/` rewrite. See the [media review](docs/woocommerce-progress.md)
 before publishing or distributing the images.
 
 ### Local orders and delivery
@@ -97,7 +100,62 @@ Standard delivery. Processing means £103.49 is due on delivery. No money
 is collected or goods shipped. Check Orders before retrying an interrupted
 control run as each submission creates a new order.
 
+### Run the migrated storefront
+
+After setup or `npm run commerce:start`, run `npm run dev` in this clone
+and open [MiniStore](http://localhost:3000). Leave `DATABASE_URL` and
+analytics settings unset for local SQLite. Avoid copying any original
+environment files. For a repeatable browser check, load the photos, run
+`npm run build` and then `node tests/baseline.mjs` with Chromium installed.
+The replay uses a disposable SQLite database and writes screenshots and
+results under an ignored `.data/woo-*` directory.
+
+The server reads visible Store API products in pages of 100. The local
+[plugin](commerce/mu-plugins/catalogue.php) exposes only the source ID,
+available stock and size options in the MiniStore product extension.
+Keep the imported identity, tracked stock, GBP with two decimal places
+and clothing size labels intact. Unexpected catalogue data fails validation.
+The product snapshot is seed and test input only. The original URL IDs and
+saved favourites survive SKU and title edits.
+
+The public catalogue can be reused in memory for up to 60 seconds.
+Next checks a public revision file in WordPress uploads before reuse.
+Woo product and stock saves change that file. Reload to see admin edits.
+A stopped shop shows a retry screen. If only PHP or the database is
+unavailable while Apache still serves the file, previously validated public
+results can remain visible until expiry. Basket reads and checkout review always request fresh
+Woo cart data. A cold read can take several seconds on Docker Desktop.
+
+### Private Woo baskets
+
+Add a product and open the drawer or basket. Choose sizes separately on
+the product page. Use the quantity buttons or remove a size and add another.
+Continue to checkout to select delivery and apply or remove one coupon.
+Use the codes listed above. Prices and shipping come from Woo. If the
+price or quantity changes before checkout, review the updated basket and
+continue again. No stock is held while you review the form.
+
+The opaque 30-day session cookie identifies a server-side record containing
+favourites and a Woo Cart-Token. Treat SQLite files and backups as private.
+The token goes only to the local Store API in a request header. A lost
+or expired Woo cart starts empty and keeps favourites while the MiniStore
+session is valid. Pre-migration simulated lines are ignored. A failed
+write triggers a cart read. If the shop remains unavailable, reload after
+recovery to check the basket before trying again.
+
+The local fixture supports one GB shipping package with Standard, Premium
+and Next-day labels. Rate IDs come from the current package. Keep these
+labels and the fixture currency and tax settings intact. The browser
+replay now ends at checkout review and includes two separate sessions,
+a rejected quantity, coupon changes and an invalidated token. Phase 7
+will restore the order journey against Woo.
+
 ## Original MiniStore
+
+The remaining sections describe the original application at the Phase 1
+baseline. Follow the setup above for this local migration. The original
+supplier, deployment instructions and historical test counts below apply
+to the source project.
 
 MiniStore is a full-stack ecommerce demonstration built to show how I approach
 production-style frontend architecture, server-side business rules, data

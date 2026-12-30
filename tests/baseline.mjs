@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright";
 import next from "next";
 import snapshot from "../src/data/products.json" with { type: "json" };
 
 await mkdir(".data", { recursive: true });
-const output = await mkdtemp(".data/baseline-");
+const output = await mkdtemp(".data/woo-");
 console.log(output);
 Object.assign(process.env, {
   NODE_ENV: "production",
@@ -15,21 +16,27 @@ Object.assign(process.env, {
   MINISTORE_DB_PATH: output + "/shop.sqlite",
   MINISTORE_ADMIN_PASSWORD: "baseline-only",
   NEXT_TELEMETRY_DISABLED: "1",
+  NEXT_PUBLIC_UMAMI_WEBSITE_ID: "",
 });
 
-// Only the test process supplies synthetic stock, including fresh checkout reads.
-const products = snapshot.products.map(product => ({ ...product, stock: 20 }));
 const originalFetch = globalThis.fetch;
+let offline = false;
 let freshReads = 0;
+let dummyRequests = 0;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input.url ?? input);
-  if (url.origin !== "https://dummyjson.com") return originalFetch(input, init);
-  if (url.pathname === "/products") {
-    if (init?.cache === "no-store" || input.cache === "no-store") freshReads++;
-    return Response.json({ ...snapshot, products });
+  if (url.hostname.endsWith("dummyjson.com")) {
+    dummyRequests++;
+    throw Error("DummyJSON blocked");
   }
-  const product = products.find(item => url.pathname === "/products/" + item.id);
-  return product ? Response.json(product) : new Response(null, { status: 404 });
+  if (url.port === "8898") {
+    if (offline) throw Error("Woo offline");
+    if (url.pathname.endsWith("/products") && url.searchParams.get("page") === "1") {
+      assert.equal(init?.cache ?? input.cache, "no-store");
+      freshReads++;
+    }
+  }
+  return originalFetch(input, init);
 };
 
 const server = createServer().listen(0, "127.0.0.1");
@@ -45,17 +52,12 @@ async function journey(browser, width) {
     baseURL, viewport: { width, height: width === 1440 ? 900 : 844 },
     reducedMotion: "reduce", locale: "en-GB",
   });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(45000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.name));
-  // Preserve layout and gallery length without relying on the remote image CDN.
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
-    const image = url.searchParams.get("url") ?? url.href;
-    if (image.startsWith("https://cdn.dummyjson.com/")) {
-      return route.fulfill({ contentType: "image/svg+xml", body:
-        '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#edf1f5"/><path fill="#8294a6" d="M100 270l80-120 50 70 30-40 50 90Z"/></svg>' });
-    }
+    if (url.href.includes("dummyjson.com")) dummyRequests++;
     return url.origin === baseURL ? route.continue() : route.abort();
   });
 
@@ -97,7 +99,7 @@ async function journey(browser, width) {
     console.log(file, overflow);
   }
 
-  const reads = freshReads;
+
   await visit("/");
   await capture("home", page.getByRole("searchbox"));
   await page.getByRole("searchbox").fill("mascara");
@@ -106,13 +108,18 @@ async function journey(browser, width) {
   assert.equal(await page.getByLabel("Category", { exact: true }).inputValue(), "beauty");
   await capture("filtered", main.locator('a[href="/products/1"]').first());
   await visit("/products/1");
-  await capture("simple", main.getByRole("heading", { name: products[0].title }));
+  await capture("simple", main.getByRole("heading", { name: snapshot.products[0].title }));
   await button("Add to favourites").click();
   await page.getByText(/added to favourites/i).first().waitFor();
   await visit("/favourites");
   await capture("favourites", main.locator('a[href="/products/1"]').first());
   await visit("/products/83");
   assert(await button("Add to basket").isDisabled());
+  assert(await button("S").isDisabled());
+  const second = button("View image 2 of 4");
+  await second.click();
+  assert.equal(await second.getAttribute("aria-pressed"), "true");
+  await button("View image 1 of 4").click();
   await button("M").click();
   await capture("clothing", button("M"));
   await button("Add to basket").click();
@@ -124,17 +131,77 @@ async function journey(browser, width) {
   await capture("basket", button("Continue to checkout"));
   await button("Continue to checkout").click();
   await capture("checkout", page.locator('input[name="name"]'));
-  for (const [field, value] of Object.entries({
-    name: "Test Shopper", email: "test@example.com", address: "1 Example Road",
-    city: "London", postcode: "SW1A 1AA",
-  })) await page.locator('input[name="' + field + '"]').fill(value);
-  await button("Place demo order").click();
-  await capture("confirmation", main.getByRole("heading", { name: "Order confirmed", level: 1 }));
-  const orderPath = new URL(page.url()).pathname;
-  await visit("/orders");
-  await capture("history", main.locator('a[href="' + orderPath + '"]').filter({ hasText: "paid · £33.49" }));
-  assert.equal(await main.locator('a[href^="/orders/"]').count(), 1);
-  assert.equal(freshReads - reads, 2);
+  assert(await button("Place order").isDisabled());
+  await main.getByText("£33.49", { exact: true }).waitFor();
+
+  if (width === 1440) {
+    const other = await browser.newPage({ baseURL });
+    await other.goto("/basket");
+    await other.getByText("Your basket is empty").waitFor();
+    await other.goto("/products/1");
+    await other.getByRole("button", { name: "Add to basket", exact: true }).first().click();
+    await other.locator('dialog a[href="/basket"]').click();
+    await other.locator("main").getByText("£9.99", { exact: true }).first().waitFor();
+    await visit("/products/83");
+    await button("L").click();
+    await button("Add to basket").click();
+    await basketLink.click();
+    await main.locator("aside").getByText("£59.98", { exact: true }).waitFor();
+    await visit("/basket");
+    await main.getByText("M", { exact: true }).waitFor();
+    await main.getByText("L", { exact: true }).waitFor();
+    await main.getByRole("button", { name: /Increase quantity of .*M$/ }).click();
+    await page.getByRole("alert").first().waitFor();
+    await main.locator("aside").getByText("£59.98", { exact: true }).waitFor();
+    await main.getByRole("button", { name: /Increase quantity of .*L$/ }).click();
+    await main.getByText("£89.97", { exact: true }).waitFor();
+    await main.getByRole("button", { name: /Decrease quantity of .*M$/ }).click();
+    await main.locator("aside").getByText("£59.98", { exact: true }).waitFor();
+    await button("Continue to checkout").click();
+    await page.locator("#deliveryMethod").selectOption("premium");
+    await main.getByText("£64.48", { exact: true }).waitFor();
+    await button("Have a discount code?").click();
+    await page.locator("#discountCodeInput").fill("mini-expired");
+    await button("Apply").click();
+    await page.getByText(/Check the code, expiry/).waitFor();
+    await page.locator("#discountCodeInput").fill("mini-five");
+    await button("Apply").click();
+    await main.getByText("£59.48", { exact: true }).waitFor();
+    await visit("/checkout");
+    await main.getByText("£59.48", { exact: true }).waitFor();
+    assert.equal(await page.locator("#deliveryMethod").inputValue(), "premium");
+    await button("Discount code mini-five").click();
+    await capture("coupon", button("Remove"));
+    await button("Remove").click();
+    await main.getByText("£64.48", { exact: true }).waitFor();
+    await other.reload();
+    await other.locator("main").getByText("£9.99", { exact: true }).first().waitFor();
+    assert.equal(await other.locator("main").getByText("L", { exact: true }).count(), 0);
+    await other.close();
+
+    // Simulate a token Woo no longer recognises in this disposable session.
+    const cookies = await page.context().cookies();
+    const session = cookies.find(cookie => cookie.name === "ministore_session_v2");
+    assert(session?.httpOnly);
+    const db = new DatabaseSync(process.env.MINISTORE_DB_PATH);
+    try {
+      const row = JSON.parse(db.prepare("SELECT data FROM shop_sessions WHERE id=?").get(session.value).data);
+      assert(row.cartToken && !(await page.content()).includes(row.cartToken));
+      row.cartToken = "invalid";
+      db.prepare("UPDATE shop_sessions SET data=? WHERE id=?").run(JSON.stringify(row), session.value);
+    } finally { db.close(); }
+    await visit("/basket");
+    await main.getByText("Your basket is empty").waitFor();
+    await visit("/favourites");
+    await main.locator('a[href="/products/1"]').first().waitFor();
+    await visit("/products/1");
+    await button("Add to basket").click();
+    await basketLink.click();
+    await visit("/basket");
+    await main.locator("aside").getByText("£9.99", { exact: true }).waitFor();
+    console.log("Invalidated cart recovered with favourites intact");
+    console.log("Independent sessions, size edits, rejection, shipping and coupons passed");
+  }
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -143,7 +210,36 @@ let browser;
 try {
   browser = await chromium.launch();
   for (const width of [1440, 390, 320]) await journey(browser, width);
-  await writeFile(output + "/results.json", JSON.stringify({ freshReads, results }, null, 2));
+  const page = await browser.newPage({ baseURL });
+  const items = [];
+  for (let i = 1; i <= 5; i++) {
+    const response = await fetch(baseURL + "/api/products?pageSize=48&page=" + i);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.total, 194);
+    items.push(...body.items);
+  }
+  assert.deepEqual(items.map(p => p.id), snapshot.products.map(p => p.id));
+  assert.equal(items.flatMap(p => p.sizes).length, 60);
+  assert.equal(items[1].stock, 0);
+  assert.equal(items[2].stock, 1);
+  assert.equal(items[3].price, 9.99);
+  assert.equal(items[3].regularPrice, 12.99);
+  assert.deepEqual(items[82].sizes.map(size => size.stock), [0, 1, 5, 8]);
+  assert(items.every(p => p.images.every(image => image.startsWith("/woo-media/"))));
+  offline = true;
+  assert.equal((await fetch(baseURL + "/api/products")).status, 503);
+  await page.goto("/products/1");
+  await page.getByText("Unable to load the shop").waitFor();
+  assert.equal(await page.getByText(/£/).count(), 0);
+  await page.screenshot({ path: output + "/outage.png" });
+  offline = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("heading", { name: snapshot.products[0].title }).waitFor();
+  await page.close();
+  assert.equal(dummyRequests, 0);
+  assert(results.every(result => result.overflow === 0));
+  await writeFile(output + "/results.json", JSON.stringify({ freshReads, dummyRequests, products: items.length, recovered: true, results }, null, 2));
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

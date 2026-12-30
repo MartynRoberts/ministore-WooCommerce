@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useOptimistic, useRef, useState, useTransition } from "react";
 import * as actions from "@/features/shop/actions/shop";
-import { MAX_QUANTITY, quoteLine, summariseBasket, type BasketProduct, type QuotedLine, type ShopSession } from "@/features/basket/utils/basket";
+import { MAX_QUANTITY, quoteLine, type DeliveryMethod, type BasketProduct, type QuotedLine, type ShopSession } from "@/features/basket/utils/basket";
 import { trackEvent, type AnalyticsData } from "@/lib/analytics";
 import FavouriteToast from "@/features/favourites/components/FavouriteToast";
 
@@ -23,6 +23,8 @@ type ShopContextValue = ShopSession & {
   toggleFavourite: (id: number, title?: string) => void;
   setQty: (variantId: string, quantity: number) => void;
   clearFavourites: () => void;
+  setDelivery: (method: DeliveryMethod) => void;
+  setCoupon: (code: string | null) => Promise<boolean>;
   pending: boolean;
   error: string | null;
 };
@@ -31,12 +33,15 @@ type SessionUpdate = (session: ShopSession) => ShopSession;
 type FavouriteChange = { id: number; selected: boolean };
 
 function replaceBasketLine(session: ShopSession, variantId: string, line?: QuotedLine): ShopSession {
-  const { lines, deliveryMethod } = session.basket;
+  const { lines } = session.basket;
   const index = lines.findIndex(item => item.variantId === variantId);
   const updated = [...lines];
   if (index >= 0) updated.splice(index, 1, ...(line ? [line] : []));
   else if (line) updated.push(line);
-  return { ...session, basket: summariseBasket(updated, deliveryMethod) };
+  return { ...session, basket: {
+    ...session.basket, lines: updated, canCheckout: false,
+    count: updated.reduce((sum, item) => sum + item.quantity, 0),
+  } };
 }
 
 export function ShopProvider({ initialSession, children }: { initialSession: ShopSession; children: React.ReactNode }) {
@@ -80,6 +85,7 @@ export function ShopProvider({ initialSession, children }: { initialSession: Sho
         if (previousMutation) await previousMutation;
         const session = await action();
         setState(previous => ({ ...previous, session }));
+        if (session.cartError) throw new Error(session.cartError);
         onSuccess?.(session);
         if (analytics) trackEvent(analytics.name, analytics.data);
         resolve(true);
@@ -154,6 +160,8 @@ export function ShopProvider({ initialSession, children }: { initialSession: Sho
         line ? current => replaceBasketLine(current, variantId, quantity ? { ...line, quantity, total: line.unitPrice * quantity } : undefined) : undefined,
       );
     },
+    setDelivery: method => run(() => actions.setDelivery(method), "Could not change delivery."),
+    setCoupon: code => run(() => actions.setCoupon(code), "Could not update the discount."),
     clearFavourites: () => run(actions.clearFavourites, "We could not clear your favourites. Please try again.", { name: "favourites_clear" }, current => ({ ...current, favourites: [] })),
   };
   return <ShopContext.Provider value={value}>

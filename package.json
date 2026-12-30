@@ -26,11 +26,13 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
+    "entities": "^6.0.1",
     "next": "^16.3.4",
     "postcss": "^8.5.8",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "ws": "^8.21.3"
+    "ws": "^8.21.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "latest",
