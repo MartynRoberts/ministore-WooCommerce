@@ -1,4 +1,9 @@
-# MiniStore
+# MiniStore WooCommerce
+
+Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerce-plan.md).
+The application below is the original MiniStore baseline. WooCommerce integration is planned.
+
+## Original MiniStore
 
 MiniStore is a full-stack ecommerce demonstration built to show how I approach
 production-style frontend architecture, server-side business rules, data
