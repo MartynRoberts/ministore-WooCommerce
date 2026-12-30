@@ -1,0 +1,192 @@
+# WooCommerce migration progress
+
+## Phase 1 completed on 30 December 2026
+
+The isolated clone at `32d12b6` has no remote. Its application matches
+`8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. Only the README and migration plan
+differed at HEAD. Next.js generated the root AGENTS.md during development.
+No storefront code, styling, dependencies or original repositories changed.
+
+### Local acceptance checks
+
+Used Node 24.15.0, npm 12.2.1 and the locked Next.js 16.4.6 on Windows.
+For a clean replay, use this clone without inherited environment files.
+Unset `DATABASE_URL` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, set a throwaway
+`MINISTORE_ADMIN_PASSWORD`, use a fresh `MINISTORE_DB_PATH` under `.data/`
+and set `NEXT_PUBLIC_SITE_URL` to `http://localhost:3000`. Set
+`NEXT_TELEMETRY_DISABLED` and `STORYBOOK_DISABLE_TELEMETRY` to 1.
+
+| Command | Observed result |
+| --- | --- |
+| `npm ci --no-audit --no-fund` | 902 packages installed. npm skipped install hooks for esbuild and @parcel/watcher. |
+| `npm run lint` | Passed, including a rerun with the replay script. |
+| `npm run test:ci` | 42 server and 31 Jest tests passed. Coverage in `coverage/`. |
+| `npm run build` | Compiled, type checked and generated 19 static pages. |
+| `npm run dev -- --hostname 127.0.0.1 --port 3000` | Homepage GET returned HTTP 200. Stopped after the check. |
+| `npm run storybook -- --ci --host 127.0.0.1 --no-open --smoke-test` | Storybook 10.6.7 passed startup on port 6006. |
+| `npm run test:storybook` | 9 Chromium tests passed in 3 files. |
+| `node tests/baseline.mjs` | 3 isolated sessions, 33 PNGs, no page exceptions or document overflow. |
+
+### Replay and evidence
+
+Run the build first. If Chromium is missing, run `npx playwright install chromium`.
+The replay starts its own production server on an ephemeral loopback port,
+creates a new SQLite database and prints its unique output directory.
+Keep the database and logs local. The accepted run is in
+`.data/baseline-SFylr1/` with `results.json` and `<width>-<scenario>.png`.
+The previous complete run in `.data/baseline-eQBUE2/` preceded date masking
+and the extra size, order count and supplier request assertions.
+
+Each of 1440×900, 390×844 and 320×844 covers the following sequence.
+Screenshots are full page except for the open drawer.
+
+1. `home`, `suggestions` for mascara and `filtered` for beauty sorted low to high.
+2. `simple` product 1, then `favourites` after saving it and navigating.
+3. `clothing` product 83 with size M selected, `drawer` confirming M and `basket`.
+4. `checkout`, `confirmation` and `history`. Each session made two uncached
+   supplier reads and saw exactly one matching simulated paid order for
+   £33.49 (£29.99 plus £3.50 standard delivery).
+
+The test process serves the 194-product snapshot with 20 synthetic units per
+product. Browser routing supplies a fixed SVG for CDN images. Local hero and
+category images remain intact. Screenshots mask delivery details, greetings,
+references and event timestamps. The history screenshot substitutes a fixed
+display date after verifying the row. Actual order records are unchanged.
+
+### Baseline limitations and failed attempts
+
+- The sandbox denied live DummyJSON requests. Build and dev used the existing
+  fallback. The replay verifies simulated checkout against a controlled supplier.
+  Live supplier availability and remote image fidelity remain unverified.
+- Dev warned that hero quality 70 is outside the configured image qualities.
+  Vite warned about future native config loading. Neither blocked these checks.
+- The initial Storybook UI launch failed when esbuild could not read a parent
+  directory. The smoke test passed outside the sandbox. The interaction suite
+  ran separately. No manual Storybook visual review was performed.
+- The first replay used the wrong internal redirect port and an ambiguous
+  confirmation heading. The runner now passes the bound port to Next and
+  checks the level-one heading. Both subsequent journeys passed at all widths.
+
+## Phase 2 completed on 30 December 2026
+
+The [local setup instructions](../README.md#local-woocommerce-development)
+apply to the WooCommerce clone only. No Next.js routes, shopping logic,
+components, styles or source repositories changed.
+
+### Environment and isolation
+
+Ports 3000 and 8898 were free before provisioning. Started Docker Desktop
+and checked existing containers and volumes before setup. Docker Engine
+29.6.1 and Compose 5.3.0 used project `wp-env-ministore-woocommerce-d89e43d9`
+with its own `_mysql` and `_user-home` volumes. Only this project's three
+services were running after restart. Docker reported `127.0.0.1:8898->80/tcp`
+and no published database or CLI ports. Next.js keeps port 3000.
+
+Pinned wp-env 12.4.1 in the npm lockfile and WordPress 7.2 and WooCommerce
+11.4.2 in `.wp-env.json`. The image digests in `commerce/docker.mjs` yielded
+PHP 8.3.38, WP-CLI 3.0.1 and MariaDB 12.3.4. Generated Compose files live in
+`.data/commerce/wp-env/<project>/`. Git ignores local credentials, mail and
+generated files. No reset command, payment service or fulfilment service
+was introduced.
+
+### Acceptance checks
+
+| Command or check | Observed result |
+| --- | --- |
+| `npm run commerce:setup` | Fresh project and volumes, UK shop initialised and local administrator password generated. |
+| `wp plugin list --skip-update-check` in the project CLI | WooCommerce 11.4.2 active, local isolation must-use plugin loaded, Akismet and Hello inactive. |
+| `npm run commerce:verify` before and after restart | Authenticated admin Plugins page HTTP 200. Store API v1 products HTTP 200 with zero products, cart HTTP 200 with zero items and GBP total 0. |
+| Same verification | Pretty permalinks and published Shop 5, Cart 6, Checkout 7 and My account 8. GB base, required postcode, optional county, GBP with two decimals and guest checkout passed. |
+| Same verification | WordPress HTTP probe intercepted locally, tracking and webhook delivery disabled. Synthetic mail read back from ignored local capture outside the document root. |
+| `npm run commerce:stop` then `npm run commerce:start` | No project containers running after stop. Start resumed the existing shop. |
+| `npm run commerce:setup` again then `npm run commerce:seed` | Both preserved the shop. A draft page created via WP-CLI before stop retained ID 10, title and draft status. No duplicate required pages. Moved only the test draft to trash afterwards. |
+| `npm run lint`, `npx tsc --noEmit`, `npm run test:ci` | Passed. 42 server and 31 Jest tests. Local test output in `.data/commerce/tests.log`. |
+
+### Troubleshooting and limits
+
+- The first draft creation exhausted the default 128 MB PHP limit. Both
+  fixture PHP services now mount `commerce/local.ini` with 384 MB. Retest passed.
+- First installation logged a WooCommerce early translation notice. The
+  admin, settings and API checks passed. Mail and HTTP interception apply to
+  WordPress APIs. This is not a network firewall.
+- Node 24.15.0 and npm 12.2.1 ran these checks. npm warned that transitive
+  Playground packages require Node 24.18+. Use the README version for new
+  installs. Only the Docker runtime was exercised.
+- The storefront remains on the Phase 1 provider. No visual changes were made
+  and screenshots were not recaptured. The empty catalogue is intentional.
+
+## Phase 3 completed on 30 December 2026
+
+The local WP-CLI importer uses WooCommerce CRUD. It matches existing records
+by `_mini_source_id` and `_mini_size`, checks parentage and refuses duplicate
+identities or conflicting new SKUs. The original route is in `_mini_path`.
+Decimal strings are padded to two places and checked against Store API pence.
+The synthetic stock and sale cases live in `commerce/catalogue.mjs`. No
+brands, tags, reviews or warranties were added. No storefront code changed.
+
+### Acceptance checks
+
+| Command or check | Observed result |
+| --- | --- |
+| `npm run commerce:seed` on the Phase 2 shop | 194 distinct source products, 179 simple and 15 variable, plus 60 genuine variations. 254 records created. |
+| WP-CLI `wp post update 12 --post_title=MiniStore-Edit-Probe`, second seed, then `wp post get 12 --field=post_title` | Zero new records. Probe title survived. Deep comparison of the two product maps passed. Restored Essence Mascara Lash Princess before verification. |
+| `npm run commerce:verify` | All 194 source products and 60 size IDs reconciled across paginated Store API results. Zero additional records. SKUs, permalinks, categories, regular and effective GBP amounts and stock checks passed. Empty cart, isolation and mail checks passed. |
+| Same command, synthetic availability | MINI-2 unavailable, MINI-3 maximum one. MINI-83 (Woo 94) sizes S/M/L/XL mapped to 95–98, unavailable/one/five/eight respectively. |
+| Same command, authenticated product edit forms | MINI-4 Red Lipstick £12.99 regular and £9.99 sale matched API 1299/999. MINI-83 Blue & Black Check Shirt matched title, SKU and four sizes. Initial comparison failed on equivalent HTML encodings of the ampersand. Normalised both and reran successfully. |
+| `npm run lint`, `npx tsc --noEmit`, `npm run test:ci` | Passed, 42 server and 31 Jest tests. Local log in `.data/commerce/phase3-tests.log`. |
+
+### Media review and local evidence
+
+The [DummyJSON licence](https://github.com/Ovi/DummyJSON/blob/master/LICENSE)
+covers software. The [product database](https://github.com/Ovi/DummyJSON/blob/master/database/products.json)
+links to CDN photos. Redistribution rights for those photos remain unverified.
+The original seed used the local WooCommerce placeholder (attachment 4).
+The separate `npm run commerce:photos` command copies the photos for local
+development. The cache is excluded from Git. WordPress outbound HTTP
+remains blocked.
+
+The MiniStore repositories have byte-identical product snapshots. The cache
+holds 194 source thumbnails and 474 full-size WebPs. The first full-size
+photo is the featured image and subsequent photos follow the source order.
+Attachments store the original URL in `_mini_photo_url` for reuse.
+Verification checks the Store API image IDs and local responses, comparing
+the bytes with the source cache when available.
+
+Ignored report `.data/commerce/first-import.json` preserves the original
+identity map. Seed, photo import and verification refresh
+`.data/commerce/catalogue.json` with product and attachment IDs.
+
+## Phase 4 completed on 30 December 2026
+
+Used the existing local Phase 3 shop. No Next.js, styling, original
+MiniStore or starter changes. See the README for fixture ownership,
+delivery and tax assumptions. Run the control separately because it
+creates an order on every invocation.
+
+| Command | Observed result |
+| --- | --- |
+| `npm run commerce:seed` and reruns | Two fictional customers, three hidden products without stock tracking, three coupons and four historical orders. Reruns retained all IDs and created zero new source records. |
+| `npm run commerce:control` | Native Woo Store API guest checkout created #750, processing. Woo CRUD confirmed one £99.99 boundary item plus £3.50 Standard, £103.49 due on delivery, COD and no transaction ID. Captured order and customer messages showed the total and the customer message included payment instructions. |
+| `npm run commerce:verify` after reseeding | Authenticated admin Orders list showed #746–749. CRUD checked pending, processing, completed and cancelled, each £20 plus £3.50 Standard. Woo Customers report showed one reportable order worth £23.50 per account. Mail probe, HTTP and webhook interception passed. All 194 products, 60 variations, baseline stock and 474 images still matched. Three additional hidden products accounted for separately. |
+| `npm run lint`, `npx tsc --noEmit`, `npm run test:ci` | Passed. 42 server and 31 component tests. Ignored log at `.data/commerce/phase4-tests.log`. |
+
+Store API cart checks selected each rate at £99.99 and returned £103.49,
+£104.49 and £104.99 respectively. At £100 Standard became free and
+Premium and Next-day stayed £4.50 and £5.00. Tax was zero. The expired
+coupon and the £100 minimum at £99.99 were rejected. Both valid £5
+discounts tested separately at £100 produced £95 plus £3.50 Standard.
+Removing each restored free delivery.
+
+The first seed stopped on an unsupported customer setter. Using individual
+Woo address setters allowed it to resume. The Customers report initially
+showed zero orders until the seed explicitly synced Woo order statistics.
+Mail stays in ignored `.data/commerce/mail/messages.jsonl`. No external
+payment or fulfilment service was used. The control exercises Woo directly.
+The React checkout still uses the original simulator.
+
+## Next up
+
+Phase 5 replaces the browsing feed with a validated server-side Woo
+adapter. Keep the 194 source identities, URLs, favourites, search,
+galleries and recommendations. Exclude hidden fixtures. Test admin edits,
+DummyJSON blocking, outage recovery and visual parity with Phase 1.

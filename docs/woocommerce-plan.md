@@ -2,7 +2,7 @@
 
 ## Start here for Codex
 
-Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Begin with the Phase 1 baseline checks, then build Phase 2.** Do not clone again. Follow the scope requested in the new chat.
+Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 4 are complete. See [acceptance evidence](woocommerce-progress.md) and continue with Phase 5.** Do not clone again. Follow the scope requested in the new chat.
 
 The source is sibling repo `ministore`, clean main at `8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. The clone initially matched that commit and has no remote. No local environment files, databases, dependencies or deployment links were copied. The inherited GitHub workflow deploys on pushes to main. Review it and the existing Chromatic script before connecting any remote or external service. Keep this work local. Do not use source project credentials, push, deploy or run publishing scripts.
 
@@ -21,32 +21,32 @@ Use one commerce provider per session. Never combine a Woo cart with local prici
 ### 1. Clone MiniStore and preserve the existing application
 
 - [x] Create an independent local clone with main history and verify the source commit before adding handoff docs.
-- [ ] Use Node 24+, install from the lockfile with npm ci, then run npm run lint, npm run test:ci and npm run build. Read the original README for local configuration. Use disposable local SQLite and synthetic settings. Check npm run dev and Storybook locally.
-- [ ] Record repeatable desktop and mobile baselines at 1440, 390 and 320 CSS pixels. Cover home, suggestions, filtered catalogue, simple and clothing products, favourites, drawer, basket, checkout, confirmation and order history. Use fixed data and capture failures separately from migration changes.
+- [x] Use Node 24+, install from the lockfile with npm ci, then run npm run lint, npm run test:ci and npm run build. Read the original README for local configuration. Use disposable local SQLite and synthetic settings. Check npm run dev and Storybook locally.
+- [x] Record repeatable desktop and mobile baselines at 1440, 390 and 320 CSS pixels. Cover home, suggestions, filtered catalogue, simple and clothing products, favourites, drawer, basket, checkout, confirmation and order history. Use fixed data and capture failures separately from migration changes.
 
 **Pass when** the original app runs in isolation, baseline results are recorded and the same scenarios can be replayed. The clone alone does not establish runtime parity.
 
 ### 2. Provision an isolated WooCommerce development environment
 
-- [ ] Pin compatible WordPress, PHP, WooCommerce and tooling versions. Use Docker and wp-env with dedicated project names, volumes and ports. Propose Next.js on 3000 and WordPress on 8898. Check availability first. Capture email locally and disable outbound notifications, fulfilment and tracking integrations.
-- [ ] Add documented npm scripts for commerce:setup, commerce:start, commerce:stop and commerce:seed. These names are proposals until implemented. Setup should configure permalinks, required Woo pages, GBP, UK address formats and guest checkout. Keep credentials outside Git. Provide a safe example config.
-- [ ] Verify the WP admin, active plugin versions, Store API products and empty cart. Test stop/start and a second setup. If providing commerce:reset, require explicit confirmation and verify a local fixture marker, host and project identity before touching any data.
+- [x] Pin compatible WordPress, PHP, WooCommerce and tooling versions. Use Docker and wp-env with dedicated project names, volumes and ports. Reserve 3000 for Next.js and bind WordPress to loopback on 8898. Check availability first. Capture email locally and disable outbound notifications, fulfilment and tracking integrations.
+- [x] Add documented npm scripts for commerce:setup, commerce:start, commerce:stop and commerce:seed. Use commerce:verify for local acceptance checks. Setup should configure permalinks, required Woo pages, GBP, UK address formats and guest checkout. Keep credentials outside Git. Provide a safe example config.
+- [x] Verify the WP admin, active plugin versions, Store API products and empty cart. Test stop/start and a second setup. If providing commerce:reset, require explicit confirmation and verify a local fixture marker, host and project identity before touching any data.
 
 **Pass when** a clean setup and rerun work without changing other environments or losing edits.
 
 ### 3. Populate WooCommerce using MiniStore's existing product data
 
-- [ ] Use src/data/products.json as the deterministic source. At handoff it contains 194 unique IDs with title, description, price, category, thumbnail and images. Image URLs reference a remote CDN. Check reuse rights, import permitted images once into local media, deduplicate them and report failures. Provide a local placeholder for missing images.
-- [ ] Create a repeatable importer using WooCommerce product APIs via WP-CLI. Retain source IDs in metadata and stable generated SKUs such as MINI-42. Map IDs, URLs and variations explicitly. Preserve original GBP display amounts with exact pence conversion. Keep simple products and model existing clothing sizes S, M, L and XL as genuine variations.
-- [ ] Stock, brands, tags, reviews, discounts and warranty details are absent from the snapshot. Use clearly identified synthetic fixture overrides for test scenarios. Do not invent public claims. Exercise sold-out, last-unit, mixed-size availability, sale and missing-image cases.
+- [x] Use src/data/products.json as the deterministic source. At handoff it contains 194 unique IDs with title, description, price, category, thumbnail and images. Image URLs reference a remote CDN. Check reuse rights, import permitted images once into local media, deduplicate them and report failures. Provide a local placeholder for missing images.
+- [x] Create a repeatable importer using WooCommerce product APIs via WP-CLI. Retain source IDs in metadata and stable generated SKUs such as MINI-42. Map IDs, URLs and variations explicitly. Preserve original GBP display amounts with exact pence conversion. Keep simple products and model existing clothing sizes S, M, L and XL as genuine variations.
+- [x] Stock, brands, tags, reviews, discounts and warranty details are absent from the snapshot. Use clearly identified synthetic fixture overrides for test scenarios. Do not invent public claims. Exercise sold-out, last-unit, mixed-size availability, sale and missing-image cases.
 
 **Pass when** all 194 source products reconcile separately from added fixtures, a second run creates no duplicates, manual edits survive and representative products match in Woo admin and the Store API.
 
 ### 4. Configure dummy orders, customers, shipping and offline payments
 
-- [ ] Seed deterministic fictional customers and orders in representative statuses using WooCommerce CRUD. Use reserved example addresses, captured mail and isolated fixture products for historical orders. Avoid changing the stock used for purchase tests on reruns.
-- [ ] Match existing delivery rules first. Standard costs £3.50 below £100 and is free from £100, premium costs £4.50 and next-day costs £5.00. Verify £99.99 and £100. Document demo tax assumptions. Add valid, expired and minimum-spend coupons.
-- [ ] Enable [cash on delivery](https://woocommerce.com/document/cash-on-delivery/) for eligible test shipping methods. Place a native Woo test order as a control. COD proves order creation and leaves payment to be collected. Never present it as a successful card charge.
+- [x] Seed deterministic fictional customers and orders in representative statuses using WooCommerce CRUD. Use reserved example addresses, captured mail and isolated fixture products for historical orders. Avoid changing the stock used for purchase tests on reruns.
+- [x] Match existing delivery rules first. Standard costs £3.50 below £100 and is free from £100, premium costs £4.50 and next-day costs £5.00. Verify £99.99 and £100. Document demo tax assumptions. Add valid, expired and minimum-spend coupons.
+- [x] Enable [cash on delivery](https://woocommerce.com/document/cash-on-delivery/) for eligible test shipping methods. Place a native Woo test order as a control. COD proves order creation and leaves payment to be collected. Never present it as a successful card charge.
 
 **Pass when** orders and customers are visible in Woo admin, totals agree with the fixture rules, only local mail is captured and no real funds or shipments are involved.
 

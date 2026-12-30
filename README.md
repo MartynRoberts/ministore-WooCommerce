@@ -1,7 +1,101 @@
 # MiniStore WooCommerce
 
 Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerce-plan.md).
-The application below is the original MiniStore baseline. WooCommerce integration is planned.
+See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
+The Next.js storefront still uses the original MiniStore feed and demo checkout.
+
+## Local WooCommerce development
+
+Use this clone only, Docker Desktop with Linux containers and Compose, Node
+24.18+ and npm 11.16+ (some wp-env dependencies require these versions).
+Use a local Docker context. Check that port 8898 is free before first setup.
+Reserve 3000 for the separate Next.js app. From this directory run
+
+```sh
+npm ci
+npm run commerce:setup
+npm run commerce:verify
+```
+
+The first run needs registry and WordPress download access. The checked-in
+[wp-env configuration](.wp-env.json) is a working example with no secrets.
+Use the npm wrappers to apply [loopback bindings and image pins](commerce/docker.mjs).
+Raw wp-env commands bypass these protections. WordPress 7.2, WooCommerce
+11.4.2, PHP 8.3 and wp-env 12.4.1 run with a private MariaDB service.
+The Compose project name includes the checkout directory and a path hash.
+Keep the folder in place so it continues to use the same Docker volumes.
+
+| Command | Behaviour |
+| --- | --- |
+| `npm run commerce:setup` | Start the isolated stack and initialise the UK shop once. Safe to repeat. |
+| `npm run commerce:start` | Start or resume the same fixture, including first-run setup if needed. |
+| `npm run commerce:seed` | Initialise defaults, catalogue and trading fixtures. Existing records keep admin edits. |
+| `npm run commerce:control` | Place one new local guest COD order per run. Check the order and captured mail. |
+| `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
+| `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
+| `npm run commerce:stop` | Stop this project and retain data. There is no reset command. |
+
+Open [WordPress admin](http://localhost:8898/wp-admin/) as `admin` using
+the generated password in `.data/commerce/admin-password`. Keep the entire
+ignored `.data/commerce/` directory private. Changing the password in admin
+also requires updating this file for verification. Use synthetic data only.
+The shop has pretty permalinks, GBP, GB address fields, London time, guest
+checkout and published shop, basket, checkout and account pages.
+
+The local must-use plugin intercepts WordPress mail in
+`.data/commerce/mail/messages.jsonl` outside the web root, blocks WordPress
+HTTP requests and Woo webhook delivery, and disables Woo tracking.
+No fulfilment, payment or analytics extensions are connected. This is an
+application-level restriction. Keep the fixture local and avoid adding
+external integrations. If startup fails, check Docker, available memory
+and port conflicts before rerunning setup. Never delete volumes to retry.
+
+### Local catalogue
+
+Setup and start also run the seed. The WP-CLI importer reads
+`src/data/products.json` via Node and creates 179 simple products and 15
+variable products with four sizes each. The ignored
+`.data/commerce/catalogue.json` maps each MiniStore URL and source ID to
+its Woo permalink, ID, SKU and size IDs. Keep the private source ID and
+size metadata intact. Verification reports differences from the original
+fixture after edits. Seeding does not reset those edits.
+
+Stock is synthetic. Each purchasable SKU starts with ten units except
+MINI-2 (sold out), MINI-3 (one) and MINI-83 (S/M/L/XL have 0/1/5/8).
+MINI-4 has a synthetic £9.99 sale price against its £12.99 regular price.
+Setup uses a shared placeholder. Run `npm run commerce:photos` once to
+populate featured images and galleries. The command caches all 668 WebPs
+under ignored `commerce/cli/media/` and imports 474 full-size photos.
+WooCommerce creates its own thumbnails. Existing custom images and galleries
+are preserved. Rerun after an interruption to resume. The Next.js catalogue
+remains independent. See the [media review](docs/woocommerce-progress.md)
+before publishing or distributing the images.
+
+### Local orders and delivery
+
+Setup creates two fictional customer accounts and four historical orders
+(pending, processing, completed and cancelled). Find them in WordPress
+under WooCommerce → Customers and WooCommerce → Orders. The hidden products
+`FIXTURE-history`, `FIXTURE-boundary` and `FIXTURE-penny` have no stock
+tracking. Exclude these products from the Next.js catalogue. The option
+`ministore_trading_ids` records seed IDs so reruns preserve edits.
+Verification expects the original fixture values. Investigate differences
+in admin before rerunning. Initial setup expects no existing shipping zones.
+
+The GB zone has three flat rates. Standard costs £3.50 below £100 and
+is free from £100 on the discounted merchandise total. The local plugin
+changes the cost while retaining the same rate ID. Premium is £4.50 and
+Next-day is £5.00. All three accept cash on delivery. Demo prices are
+final GBP amounts with tax calculation disabled and no VAT breakdown.
+Each fixed basket coupon takes £5 off when eligible. Try `mini-five`
+(valid), `mini-expired` (expired) and `mini-hundred` (£100 minimum).
+
+`commerce:verify` exercises disposable carts without submitting orders.
+Run `npm run commerce:control` separately to test Woo's own Store API
+checkout without Next.js. It creates a £99.99 item order with £3.50
+Standard delivery. Processing means £103.49 is due on delivery. No money
+is collected or goods shipped. Check Orders before retrying an interrupted
+control run as each submission creates a new order.
 
 ## Original MiniStore
 
