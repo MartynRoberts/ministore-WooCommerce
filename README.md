@@ -35,6 +35,7 @@ Keep the folder in place so it continues to use the same Docker volumes.
 | `npm run commerce:seed` | Initialise defaults, catalogue and trading fixtures. Existing records keep admin edits. |
 | `npm run commerce:control` | Place one new local guest COD order per run. Check the order and captured mail. |
 | `npm run commerce:stripe` | Check the offline Stripe adapter and loopback webhook with an inert event. |
+| `npm run commerce:sandbox` | Opt in to a Stripe test decline, retry, event replay and refund. See [setup](#opt-in-stripe-sandbox-checks). |
 | `npm run commerce:expiry` | Measure a default hold and a one-minute expiry on a new MINI-194 draft. |
 | `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
 | `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
@@ -190,8 +191,40 @@ the extension's webhook diagnostics. Its local signing secret expires
 after one minute. A mail probe stays in the local capture file.
 No Stripe service is contacted. COD remains available.
 
-The [Phase 8 evidence](docs/woocommerce-progress.md) lists the sandbox
-checks still required before choosing a card checkout. For upgrades,
+### Opt-in Stripe sandbox checks
+
+Start the local stack first. Use a dedicated Stripe sandbox. Put
+STRIPE_PUBLISHABLE_KEY and STRIPE_SECRET_KEY in the ignored
+`.data/commerce/stripe.env` file as plain KEY=value lines. Only pk_test_ and
+sk_test_ keys are accepted. Keep these private. Extract the official
+[Stripe CLI 1.57.0 Windows x64 release](https://github.com/stripe/stripe-cli/releases/tag/v1.57.0)
+to .data/commerce/stripe-cli/stripe.exe. The runner checks its SHA-256.
+Browser tests require Playwright Chromium.
+
+Run one scenario at a time. Each creates a real local guest order with
+synthetic details and a GBP 4.50 sandbox intent on a hidden stock fixture.
+
+    npm run commerce:sandbox
+    npm run commerce:sandbox -- authenticate
+    npm run commerce:sandbox -- abandon
+
+The default exercises a decline and retry with a Cart-Token. Authentication
+uses a Stripe-hosted field in an isolated Chromium page, Woo session cookies
+and a nonce. Successful runs refund through Stripe without restocking.
+Abandonment closes the challenge, then explicitly cancels the test intent
+and local order. It does not simulate automatic expiry.
+
+The CLI listener buffers signed test events on loopback and forwards only
+the matching success and refund to Woo twice. No saved webhook secret is
+needed. Only runner requests can use a short-lived container key file.
+Normal admin, storefront, COD and offline commands stay isolated. If
+interrupted, check Stripe and Woo before retrying. A test payment or stock
+hold can remain. The session expires after 15 minutes. The runner removes
+the key file on normal exit. Recreating the web container clears any
+orphaned files. Never use live credentials or real customer data.
+
+The [Phase 8 evidence](docs/woocommerce-progress.md) records the sandbox
+results and the remaining storefront work. For upgrades,
 back up the local WordPress directory including uploads and the database.
 Use the npm wrappers so configuration changes reuse installed versions.
 

@@ -385,9 +385,9 @@ on the original guest cookie. After an unresolved outage check order
 history and Woo admin before starting another basket. Keep the ignored
 SQLite files, credentials and mail private.
 
-## Phase 8 started on 31 December 2026 with sandbox access blocked
+## Phase 8 offline baseline on 31 December 2026
 
-No dedicated test account configuration, gateway settings, Stripe CLI
+Initially no dedicated test account configuration, gateway settings, Stripe CLI
 login or authorised forwarding session was available. No card UI or
 native checkout handover has been selected. COD and the React storefront
 remain unchanged. No payment or refund was submitted.
@@ -428,28 +428,45 @@ remain unchanged. No payment or refund was submitted.
   `node node_modules/eslint/bin/eslint.js commerce/*.mjs` passed.
   No React or style files changed.
 
-### Remaining acceptance work
+### Phase 8 sandbox results on 31 December 2026
 
-Use a dedicated [Stripe test account](https://woocommerce.com/document/stripe/customer-experience/testing/)
-and a separate opt-in configuration for test keys and signed local
-forwarding. The offline fixture ignores saved keys and blocks outbound
-HTTP. Keep live keys, raw card details and credentials out of MiniStore,
-logs and evidence. Verify provider-hosted fields, Store API submission,
-authentication and return in the original guest session, plus genuine
-webhook delivery before choosing the UI. If native checkout is needed,
-compare the same guest basket, variations, coupons, selected rate and
-total before redirect and verify the branded return journey.
+The [opt-in runner](../README.md#opt-in-stripe-sandbox-checks) exercised
+WooCommerce Stripe Gateway 11.3.0 on the pinned local stack. A Stripe API
+balance check returned livemode false. The web container accepted
+short-lived test settings only on requests with a random session header.
+The admin connection screen remains offline. The runner uses a separate
+hidden GBP 1.00 product and standard GBP 3.50 shipping.
 
-| Sandbox scenario | Evidence still required |
+| Scenario | Observed result |
 | --- | --- |
-| Approval and repeated delivery | Match GBP amount and Woo paid status to Stripe. Replay the event and check for one order and one stock reduction. |
-| Decline and retry | Check the failure message, unpaid status and reservation. Retry without a duplicate charge or stock change. |
-| Authentication and pending | Test challenge completion and abandonment. Check Woo before and after delayed delivery, including stock holds and release. |
-| Test refund | Match the refund amount and status on both sides. Record the restock choice and verify the resulting quantity after replay. |
+| Decline and retry | Order #763 failed with a card decline, zero holds and unchanged stock. A Cart-Token retry reused the same Woo order and Stripe intent. Stripe received 450 pence and Woo marked the order processing. |
+| Authentication | Order #770 used a card field hosted by Stripe in a Playwright-only document, with a Woo guest session and nonce. The order was pending with one unit held even though the Store API reported success. Stripe required action. Completing the 3D Secure challenge and submitting the guest status update returned HTTP 200 with the matching order-received URL. Woo confirmed payment before the buffered event arrived. |
+| Abandonment | Closing the challenge for #772 left one hold and an unpaid order. Explicit cancellation of the Stripe intent and Woo order released the hold without reducing stock. Natural expiry was not tested here. |
+| Delivery and refund | The CLI forwarded signed test events to a local buffer. Sending the original payment success and refund bodies twice to Woo returned 200 each time. Orders #763 and #770 each deducted one unit, ended refunded for GBP 4.50 and did not restock. No public endpoint was tested. |
+
+The actual deferred card flow needed payment_method inside payment_data,
+a Stripe payment method ID, and the extension's confirmation fragment.
+The sandbox decoded the fragment in memory, completed Stripe.js
+handleNextAction and posted the returned nonce and matching IDs to
+wc_stripe_update_order_status in the same guest session. The synthetic
+verification_endpoint from the offline Blocks probe did not occur here.
+Do not store fragments or client secrets. Treat Woo order state as the
+payment result.
+
+Development runs left test records. #761 failed before payment. The
+first refund on #762 was verified at Stripe and recorded manually in
+Woo after an interrupted listener. Challenges #766 and #767 were
+cancelled. #768 was completed separately, refunded and reconciled
+manually with restocking. These runs are excluded from automated proof.
+
+The browser test validates the guest return URL without navigating a
+customer storefront. It does not transfer a Next basket to native Woo.
+The existing MiniStore ownership and review checks still permit only
+COD. Integrating Stripe into that path needs its own review, retry,
+session and order-history tests. No storefront card UI was added.
 
 ## Next up
 
-Resume Phase 8 with sandbox access. Phase 9 can proceed independently
-with a pinned local SME Core copy, editor-managed business details, FAQs
-and homepage content. Check public field restrictions, cache refresh,
-fallbacks and metadata ownership in Next.js.
+Phase 9 can proceed with a pinned local SME Core copy, editor-managed
+business details, FAQs and homepage content. Check public field
+restrictions, fallback behaviour and metadata ownership in Next.js.

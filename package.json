@@ -23,6 +23,7 @@
     "commerce:photos": "node commerce/run.mjs photos",
     "commerce:expiry": "node commerce/run.mjs expiry",
     "commerce:control": "node commerce/run.mjs control",
+    "commerce:sandbox": "node commerce/run.mjs sandbox",
     "commerce:stripe": "node commerce/run.mjs stripe",
     "commerce:verify": "node commerce/run.mjs verify"
   },

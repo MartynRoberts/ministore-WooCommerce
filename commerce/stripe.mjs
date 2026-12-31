@@ -18,5 +18,5 @@ export async function probe({ body, signature }) {
   await deliver(body, 200);
   await deliver(body, 200);
   console.log("Local probe only. Modified payload 204, signed event 200, replay 200.");
-  console.log("Stripe sandbox payments and provider delivery remain unverified.");
+  console.log("This offline check skips Stripe payments and event delivery. Use npm run commerce:sandbox for those checks.");
 }

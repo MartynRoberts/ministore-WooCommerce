@@ -2,7 +2,7 @@
 
 ## Start here for Codex
 
-Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 7 are complete. See [acceptance evidence](woocommerce-progress.md) for the Phase 8 offline checks. Phase 8 is blocked on Stripe sandbox access. Resume it when available or continue independent Phase 9 work.** Do not clone again. Follow the scope requested in the new chat.
+Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 8 have local acceptance evidence. See [sandbox scope and limitations](woocommerce-progress.md). The customer storefront still uses COD. Phase 9 is next.** Do not clone again. Follow the scope requested in the new chat.
 
 The source is sibling repo `ministore`, clean main at `8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. The clone initially matched that commit and has no remote. No local environment files, databases, dependencies or deployment links were copied. The inherited GitHub workflow deploys on pushes to main. Review it and the existing Chromatic script before connecting any remote or external service. Keep this work local. Do not use source project credentials, push, deploy or run publishing scripts.
 
@@ -73,11 +73,11 @@ Use one commerce provider per session. Never combine a Woo cart with local prici
 
 ### 8. Integrate Stripe test payments
 
-**Blocked on sandbox access.** The pinned extension and offline checks are in place. See the [test results and remaining scenarios](woocommerce-progress.md).
+The [sandbox results](woocommerce-progress.md) cover test-mode payments and callbacks through the Store API. The diagnostic browser page is isolated from the React storefront.
 
-- [ ] Use the [official Stripe extension in test mode](https://woocommerce.com/document/stripe/customer-experience/testing/). Verify gateway-specific headless support, authentication redirects and webhook delivery before committing to a UI. Use provider-hosted card fields and test credentials only. Do not send raw card data through MiniStore.
-- [ ] If native checkout is required, prove transfer of the same Woo session, items, coupons and shipping before redirecting. A Store API token alone does not establish a browser checkout session. Match branding and preserve the return journey.
-- [ ] Exercise approval, decline, retry, authentication, pending payment, duplicate notifications and a test refund. Reconcile Woo order state and stock against gateway events. Keep COD available for offline tests.
+- [x] Use the [official Stripe extension in test mode](https://woocommerce.com/document/stripe/customer-experience/testing/). Verify gateway-specific headless support, authentication redirects and webhook delivery before committing to a UI. Use provider-hosted card fields and test credentials only. Do not send raw card data through MiniStore.
+- Native checkout was not required for the Store API checks. If selected later, prove transfer of the same Woo session, items, coupons and shipping before redirecting. A Store API token alone does not establish a browser checkout session. Match branding and preserve the return journey.
+- [x] Exercise approval, decline, retry, authentication, pending payment, duplicate notifications and a test refund. Reconcile Woo order state and stock against gateway events. Keep COD available for offline tests.
 
 **Pass when** test-mode transactions and callbacks are verified. Record missing test account access as blocked and continue independent work. A simulated UI is insufficient evidence.
 

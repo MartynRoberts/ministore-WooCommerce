@@ -9,9 +9,13 @@ add_filter( 'pre_wp_mail', static function ( $result, $mail ) {
     return $json && false !== file_put_contents( '/ministore-mail/messages.jsonl', $json . PHP_EOL, FILE_APPEND | LOCK_EX );
 }, PHP_INT_MAX, 2 );
 
-add_filter( 'pre_http_request', static function () {
+add_filter( 'pre_http_request', static function ( $pre, $args, $url ) {
+    if ( defined( 'MINISTORE_SANDBOX' ) && str_starts_with( $url, 'https://api.stripe.com/v1/' )
+        && ( $args['headers']['Authorization'] ?? '' ) === 'Basic ' . base64_encode( MINISTORE_SANDBOX['secret'] . ':' ) ) {
+        return $pre;
+    }
     return new WP_Error( 'ministore_local', 'HTTP disabled for local commerce.' );
-}, PHP_INT_MAX );
+}, PHP_INT_MAX, 3 );
 add_filter( 'pre_option_woocommerce_allow_tracking', static fn() => 'no' );
 add_filter( 'woocommerce_webhook_should_deliver', '__return_false' );
 add_filter( 'woocommerce_helper_suppress_admin_notices', '__return_true' );

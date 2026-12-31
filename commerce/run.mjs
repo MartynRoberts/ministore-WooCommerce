@@ -20,7 +20,10 @@ function run(command, args, input, capture = false) {
     env, input, stdio: [input ? "pipe" : "inherit", capture ? "pipe" : "inherit", "inherit"],
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    if (action === "sandbox") throw Error("Sandbox command failed");
+    process.exit(result.status ?? 1);
+  }
   return result.stdout;
 }
 function wpEnv(action) {
@@ -35,6 +38,17 @@ mkdirSync(resolve(state, "mail"), { recursive: true });
 const credentials = resolve(state, "admin-password");
 if (action === "stop") {
   wpEnv("stop");
+} else if (action === "sandbox") {
+  php("verify");
+  const { sandbox } = await import("./sandbox.mjs");
+  try {
+    await sandbox(compose, php);
+  } catch (error) {
+    // Browser errors may contain iframe URLs and Stripe identifiers.
+    const message = error.message.split("\n")[0].replace(/[A-Za-z0-9_-]{20,}/g, "[redacted]");
+    console.error("Sandbox stopped.", message, "Check Woo and Stripe before retrying.");
+    process.exitCode = 1;
+  }
 } else if (action === "stripe") {
   php("verify");
   const { probe } = await import("./stripe.mjs");
