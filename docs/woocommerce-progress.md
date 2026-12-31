@@ -305,9 +305,90 @@ lines are ignored. The simulator remains server-only for historical tests.
 No order was submitted, no local inventory was reserved and confirmation
 and history are excluded from this replay. Keep SQLite and local logs private.
 
+## Phase 7 completed on 31 December 2026
+
+The React form keeps the existing delivery, coupon and summary components.
+It validates a first and last name, email, street, town and UK postcode
+format and uses the same GB address for billing and shipping. There is
+no address lookup. Next rechecks the private cart, selected rate, COD
+eligibility and reviewed quote. The Store API receives the cart token,
+COD method and expected total. The local plugin checks the lines, shipping,
+coupon codes and total again before Woo processes the order.
+
+The session record keeps an attempt ID alongside the cart token. A fresh
+basket starts a new attempt. The private orders endpoint accepts a
+session-derived value in a header and checks its hash against Woo order
+metadata. It excludes drafts, other sessions and non-guest or non-COD
+orders. Reads bypass shared caches. The fixture uses HPOS and a MariaDB
+connection lock to serialise submissions and cancellation for that guest.
+Next looks up the attempt before submission and again after a response or
+timeout. Only Woo writes orders and inventory. The original simulator is
+still available to historical tests. Staff routes lead to Woo admin.
+
+### Acceptance checks
+
+Ran against the isolated shop on port 8898 with Node 24.15.0, local
+Chromium, production Next.js on loopback and disposable SQLite.
+
+| Command | Observed result |
+| --- | --- |
+| `npm run commerce:start` | Existing shop preserved, 194 products, 474 photos and no new catalogue records. |
+| `npm run lint`, `npx tsc --noEmit`, `npm run build` | Passed. Next generated 19 static pages. |
+| `npm run test:ci` | 47 server and 31 Jest tests passed. Includes invalid details, changed totals, unavailable COD, a lost response and retry. |
+| `npm run test:storybook` | Nine Chromium tests passed in three files. Vite emitted its config loading warning. |
+| `node tests/baseline.mjs --purchase` | Passed. See `.data/woo-P6Cd8H/results.json` and six confirmation/history PNGs at 1440, 390 and 320 CSS pixels. Zero horizontal overflow. |
+| `node tests/baseline.mjs` | Passed. 28 journey screenshots, an outage capture and results under `.data/woo-kBroxg/`. All 194 products, no DummyJSON requests, no page exceptions or horizontal overflow and successful outage recovery. |
+| `npm run commerce:expiry` | Draft #758 measured 3,600 seconds for the default hold and zero held after release. The shortened hold fell from one to zero in 60 seconds. |
+| `npm run commerce:verify` | Passed after expiry. 194 products, 60 variations, 474 local images, admin, mail, UK rates, COD and coupons matched. Running during the probe correctly showed nine available MINI-194 units instead of ten. Run these checks sequentially. |
+
+Compared decoded RGB pixels with Phase 6 in `.data/woo-IBhQ3B/`.
+24 of 29 screenshots were identical. The 390 suggestion panel differed
+by 12 pixels as in Phase 6. Checkout and the open coupon panel gained
+24 pixels at desktop and checkout gained 24 at 390 and 44 at 320.
+The name hint and COD text wrap at narrow widths. No CSS changed.
+The final 320 confirmation and history retain the cards, status timeline,
+order summary and cancellation button. Delivery details and the greeting
+are masked in the confirmation captures.
+
+### Order, stock and recovery
+
+The initial purchase #752 showed a GBP 29.99 shirt and GBP 3.50
+Standard delivery. Woo admin and the captured customer message matched
+GBP 33.49. Woo recorded pending then processing three seconds later.
+The buyer owes cash on delivery. The local shop took no payment and
+sent no external mail. Cancellation restored the M variation.
+
+Two independent browser contexts then checked out the last M of MINI-83.
+Both could review it. One purchase succeeded per run (#754 and final
+replay #756). The replay repeated the winning POST and got HTTP 409,
+then discarded the original success response. Next recovered the matching
+order, displayed one history row and showed an empty basket. Woo admin,
+the confirmation, captured email and history agreed on GBP 33.49. The
+other browser had empty history, no access to the detail or customer
+email and no matching order when it tried to cancel. Available M went
+from one to zero, then back to one after the owner cancelled. The local
+plugin permits cancellation only for unpaid pending or processing guest
+COD orders. The cancelled orders remain in Woo for inspection.
+
+### Reservation timing and limitations
+
+The demo's 15-minute local hold is gone. The storefront only reads the
+cart during review. Woo 11.4.2 reserves on checkout POST and releases
+the hold when it reduces stock. The order notes recorded a 60-minute
+hold. Draft #753 held one MINI-194 unit for a one-minute test and
+Woo counted zero after 60 seconds. This checks expiry using a shortened
+per-order duration, without waiting an hour or changing shop settings.
+
+This is a single local GB fixture. The checkout uses postcode syntax
+validation and requires a positive total. The private order list depends
+on the original guest cookie. After an unresolved outage check order
+history and Woo admin before starting another basket. Keep the ignored
+SQLite files, credentials and mail private.
+
 ## Next up
 
-Phase 7 connects the same basket to Woo checkout with cash on delivery.
-Validate UK addresses, reconcile timeouts and duplicate submissions, test
-last-unit competition and reservation release, then verify stock, captured
-mail, confirmation, session-private history and cancellation in Woo.
+Phase 8 evaluates the official Stripe extension in test mode. Verify
+headless support, hosted card fields, authentication redirects and
+webhooks before choosing the UI. Keep COD and test approval, decline,
+retry, pending payments, duplicate events and a refund. Record missing
+test credentials as a blocker for gateway checks.

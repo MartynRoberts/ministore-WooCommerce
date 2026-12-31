@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { api } from "@/lib/api";
 import { getShopStore } from "@/lib/database/shop-store";
@@ -21,6 +22,7 @@ const schema = z.object({
       ...currency, name: z.string(), rate_id: z.string().min(1), selected: z.boolean(), price: pence,
     })),
   })).max(1),
+  payment_methods: z.array(z.string()).optional(),
   errors: z.array(z.unknown()),
   totals: z.object({
     ...currency, total_items: pence, total_shipping: pence.nullable(), total_discount: pence,
@@ -94,6 +96,13 @@ async function present(cart: Cart) {
   return { basket, keys };
 }
 
+export async function checkoutCart(token: string) {
+  const current = await request(token);
+  const { basket } = await present(current.cart);
+  const lines = current.cart.items.map(item => [item.id, item.quantity, item.totals.line_subtotal]);
+  return { basket, lines, token: current.token, cod: current.cart.payment_methods?.includes("cod") };
+}
+
 export async function wooSession(id: string, change?: Change): Promise<ShopSession> {
   const store = getShopStore();
   const { cartToken, favs: favourites } = await store.read(id);
@@ -101,8 +110,13 @@ export async function wooSession(id: string, change?: Change): Promise<ShopSessi
 
   // An expired token can yield a new empty cart. Resolve keys only on this fresh read.
   let current = await request(cartToken);
+  const newCart = change?.kind === "add" && !current.cart.items.length;
   async function remember() {
-    await store.update(id, shop => { shop.cartToken = current.token; shop.lines = []; });
+    await store.update(id, shop => {
+      shop.cartToken = current.token;
+      shop.lines = [];
+      if (newCart && current.cart.items.length) shop.attempt = randomUUID();
+    });
   }
   if (change && current.token !== cartToken) await remember();
   async function post(route: string, body: Body) {

@@ -17,7 +17,7 @@ export default async function CheckoutPage() {
       </div>
       <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12">
         <div className="grid gap-4 text-left">
-          <div className="rounded-md border border-border p-4"><p className="font-semibold">Your basket is safe</p><p className="mt-1 text-sm text-text-muted">Your products remain in your basket.</p></div>
+          <div className="rounded-md border border-border p-4"><p className="font-semibold">Already submitted?</p><p className="mt-1 text-sm text-text-muted"><Link className="underline" href="/orders">Check your orders</Link> before trying again.</p></div>
           <div className="rounded-md border border-border p-4"><p className="font-semibold">Stock is checked again</p><p className="mt-1 text-sm text-text-muted">Availability can change before you order.</p></div>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">

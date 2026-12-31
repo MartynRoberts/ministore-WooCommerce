@@ -3,9 +3,9 @@
 Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerce-plan.md).
 See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
 Next.js reads products, images and private baskets from the isolated
-WooCommerce shop. Favourites stay in MiniStore. Checkout supports delivery
-and coupon review. **Order submission is disabled until Phase 7** connects
-cash on delivery. No local stock is reserved or simulated payment taken.
+WooCommerce shop. Favourites stay in MiniStore. The React checkout submits
+guest cash-on-delivery orders to WooCommerce. No money is taken or goods
+shipped. Use fictional delivery details only.
 
 ## Local WooCommerce development
 
@@ -34,6 +34,7 @@ Keep the folder in place so it continues to use the same Docker volumes.
 | `npm run commerce:start` | Start or resume the same fixture, including first-run setup if needed. |
 | `npm run commerce:seed` | Initialise defaults, catalogue and trading fixtures. Existing records keep admin edits. |
 | `npm run commerce:control` | Place one new local guest COD order per run. Check the order and captured mail. |
+| `npm run commerce:expiry` | Measure a default hold and a one-minute expiry on a new MINI-194 draft. |
 | `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
 | `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
 | `npm run commerce:stop` | Stop this project and retain data. There is no reset command. |
@@ -145,10 +146,35 @@ recovery to check the basket before trying again.
 
 The local fixture supports one GB shipping package with Standard, Premium
 and Next-day labels. Rate IDs come from the current package. Keep these
-labels and the fixture currency and tax settings intact. The browser
-replay now ends at checkout review and includes two separate sessions,
-a rejected quantity, coupon changes and an invalidated token. Phase 7
-will restore the order journey against Woo.
+labels and the fixture currency and tax settings intact. The default
+browser replay stops before submitting a purchase.
+
+### Local cash on delivery
+
+Use a first and last name, an example.invalid email and a fictional GB
+address with a UK postcode. Review the delivery rate and discount and
+choose Place order. WooCommerce checks the live cart, reserves stock at
+submission and normally changes the order to processing. The total is due
+on delivery. Stock falls immediately. View the order in /orders or follow
+the confirmation link. Losing the session cookie loses access to this
+guest history. Staff use /admin to open WooCommerce Orders and manage
+stock under Products with the local WordPress login.
+
+If submission is interrupted, check /orders before retrying. MiniStore
+looks up the current attempt before posting again. If the outcome stays
+unclear, check Woo admin before creating a fresh basket. Cancel an unpaid
+pending or processing COD order from its detail page to restore stock.
+Use the fixture's high-performance order storage (HPOS) and keep the
+[orders plugin](commerce/mu-plugins/orders.php) mounted.
+
+After a build, run `node tests/baseline.mjs --purchase` for a separate
+two-browser purchase test. It needs the last M of MINI-83 and creates
+a real local COD order, checks captured mail, then cancels the order.
+Check Woo admin after any interruption. Run it separately from the default
+replay and commerce:verify because they expect the original stock.
+Run the expiry probe separately as well. It creates a temporary draft
+for normal Woo cleanup and lowers available MINI-194 by one for a minute.
+It changes no global stock settings.
 
 ## Original MiniStore
 

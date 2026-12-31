@@ -2,7 +2,7 @@
 
 ## Start here for Codex
 
-Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 6 are complete. See [acceptance evidence](woocommerce-progress.md) and continue with Phase 7.** Do not clone again. Follow the scope requested in the new chat.
+Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 7 are complete. See [acceptance evidence](woocommerce-progress.md) and continue with Phase 8.** Do not clone again. Follow the scope requested in the new chat.
 
 The source is sibling repo `ministore`, clean main at `8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. The clone initially matched that commit and has no remote. No local environment files, databases, dependencies or deployment links were copied. The inherited GitHub workflow deploys on pushes to main. Review it and the existing Chromatic script before connecting any remote or external service. Keep this work local. Do not use source project credentials, push, deploy or run publishing scripts.
 
@@ -66,8 +66,8 @@ Use one commerce provider per session. Never combine a Woo cart with local prici
 
 ### 7. Complete an end-to-end test purchase
 
-- [ ] Connect the React form and server actions in src/features/checkout to the [Checkout API](https://developer.woocommerce.com/docs/apis/store-api/resources-endpoints/checkout/) using the same cart and eligible COD method. Validate UK addresses and surface actionable errors. Reconcile timeouts before retrying to prevent duplicate orders.
-- [ ] Replace the demo's local 15-minute reservation and order writes with Woo-managed behaviour. Measure reservation timing, expiry and release. Record any difference. Test competing buyers for the last item, double submit, cancellation and recovery. Preserve session-authorised order history, detail and permitted cancellation. Route staff to Woo admin instead of maintaining a second stock editor.
+- [x] Connect the React form and server actions in src/features/checkout to the [Checkout API](https://developer.woocommerce.com/docs/apis/store-api/resources-endpoints/checkout/) using the same cart and eligible COD method. Validate UK addresses and surface actionable errors. Reconcile timeouts before retrying to prevent duplicate orders.
+- [x] Replace the demo's local 15-minute reservation and order writes with Woo-managed behaviour. Measure reservation timing, expiry and release. Record any difference. Test competing buyers for the last item, double submit, cancellation and recovery. Preserve session-authorised order history, detail and permitted cancellation. Route staff to Woo admin instead of maintaining a second stock editor.
 
 **Pass when** one order appears in Woo admin, totals and stock agree, confirmation and captured mail are correct, the completed cart clears and another session cannot view or cancel the order.
 

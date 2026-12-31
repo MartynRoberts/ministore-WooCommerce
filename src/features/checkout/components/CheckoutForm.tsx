@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { placeOrder } from "../actions/checkout";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { useShop } from "@/features/shop/providers/ShopProvider";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +10,7 @@ import { StatusMessage } from "@/components/ui/Layout";
 import type { CheckoutState, CustomerField } from "../utils/checkout";
 import { trackEvent } from "@/lib/analytics";
 import {
-  basketContentsKey,
+  basketReviewKey, basketContentsKey,
   DELIVERY_METHODS,
   isDeliveryMethod,
   type BasketQuote,
@@ -86,7 +87,7 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
   const { basket, pending: basketPending, setDelivery, setCoupon } = useShop();
   const basketChanged = basketContentsKey(basket.lines) !== basketContentsKey(quote.lines);
   const { discount, deliveryMethod } = basket;
-  const state: CheckoutState = {};
+  const [state, submit, submitting] = useActionState(placeOrder, {});
   const deliveryNames = {
     standard: "Standard",
     premium: "Premium",
@@ -99,10 +100,15 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
 
   return (
     <form
-      onSubmit={event => event.preventDefault()}
+      onSubmit={event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        startTransition(() => submit(form));
+      }}
       className="grid items-start gap-8 lg:grid-cols-5"
     >
-      <fieldset disabled={basketPending} className="contents">
+      <input type="hidden" name="review" value={basketReviewKey(basket)} />
+      <fieldset disabled={basketPending || submitting} className="contents">
         <section className="rounded-lg border border-border bg-surface p-4 sm:p-6 lg:col-span-3 lg:col-start-1 lg:row-start-1">
           <div className="mb-5 flex items-baseline justify-between gap-4">
             <h2 className="text-xl font-bold">Delivery details</h2>
@@ -115,6 +121,7 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
               <DeliveryField
                 name="name"
                 label="Full name"
+                help="Include your first and last name."
                 autoComplete="name"
                 minLength={2}
                 maxLength={100}
@@ -158,7 +165,7 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
               autoComplete="postal-code"
               minLength={5}
               maxLength={12}
-              pattern="[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2}"
+              pattern="([Gg][Ii][Rr] ?0[Aa][Aa]|[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2})"
               help="For example, SW1A 1AA."
               state={state}
             />
@@ -298,10 +305,14 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
         <section className="grid gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6 lg:col-span-3 lg:col-start-1">
           <h2 className="text-xl font-bold">Payment</h2>
           <p className="text-sm text-text-muted">
-            Order submission is unavailable during the WooCommerce migration.
+            Cash on delivery. The total is due on delivery. This local demo takes no payment and ships no goods.
           </p>
         </section>
-        <Button type="submit" disabled size="lg" className="lg:col-span-3 lg:col-start-1">
+        {state.error && <StatusMessage role="alert" className="lg:col-span-3 lg:col-start-1">
+          {state.error} <Link href="/orders" className="underline">View your orders</Link>
+        </StatusMessage>}
+        <Button type="submit" loading={submitting} loadingLabel="Placing order"
+          disabled={basketChanged || basketPending || !basket.canCheckout} size="lg" className="lg:col-span-3 lg:col-start-1">
           Place order
         </Button>
       </fieldset>

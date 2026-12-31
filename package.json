@@ -21,6 +21,7 @@
     "commerce:stop": "node commerce/run.mjs stop",
     "commerce:seed": "node commerce/run.mjs seed",
     "commerce:photos": "node commerce/run.mjs photos",
+    "commerce:expiry": "node commerce/run.mjs expiry",
     "commerce:control": "node commerce/run.mjs control",
     "commerce:verify": "node commerce/run.mjs verify"
   },

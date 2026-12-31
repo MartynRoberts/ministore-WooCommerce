@@ -7,7 +7,7 @@ export type DeliveryMethod = typeof DELIVERY_METHODS[number];
 export function isDeliveryMethod(value: unknown): value is DeliveryMethod {
   return DELIVERY_METHODS.some(method => method === value);
 }
-export type StoredShop = { cartToken?: string; lines: BasketLine[]; favs: number[]; delivery: DeliveryMethod };
+export type StoredShop = { cartToken?: string; attempt?: string; lines: BasketLine[]; favs: number[]; delivery: DeliveryMethod };
 export type QuotedLine = BasketLine & { title: string; image: string; variantLabel: string; unitPrice: number; total: number; available: boolean };
 export type BasketProduct = Pick<Product, "id" | "category" | "title" | "image" | "price" | "stock" | "sizes" | "wooId">;
 export type BasketDiscount = { code: string; amount: number };

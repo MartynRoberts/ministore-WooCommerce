@@ -61,7 +61,7 @@ export function parseCustomer(form: FormData): Customer {
     postcode: field("postcode", 5, 12, "Postcode").toUpperCase(),
   };
   if (customer.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) errors.email = "Enter a valid email address.";
-  if (customer.postcode && !/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/.test(customer.postcode)) errors.postcode = "Enter a valid UK postcode.";
+  if (customer.postcode && !/^(?:GIR ?0AA|[A-PR-UWYZ][A-HK-Y]?\d[A-Z\d]? ?\d[ABD-HJLNP-UW-Z]{2})$/.test(customer.postcode)) errors.postcode = "Enter a valid UK postcode.";
   if (Object.keys(errors).length) throw new CheckoutValidationError(errors);
   return customer;
 }

@@ -56,6 +56,7 @@ test('Woo checkout requires review on price, quantity and availability changes',
   submission.set('review', basket.basketReviewKey(quote));
   let current = quote;
   const { beginCheckout } = load('src/features/checkout/actions/checkout.ts', {
+    '../purchase': {}, '../utils/checkout': checkout,
     'next/cache': { revalidatePath() {} },
     'next/navigation': { redirect: path => { throw new Error('REDIRECT:' + path); } },
     '@/features/shop/actions/shop': { getShopSession: async () => ({ basket: current }) },
@@ -337,13 +338,13 @@ test('admin mutation refuses unauthenticated callers', async () => {
     ...imports,
     '@/features/admin/lib/admin-auth': auth,
     '@/features/shop/actions/shop': { getCurrentSessionId: async () => null },
-    '../utils/order-status': load('src/features/orders/utils/order-status.ts'),
+    '../woo-orders': { wooOrders: () => { touched = true; } },
   });
   const adminActions = load('src/features/admin/actions/admin.ts', {
     ...imports,
     '../lib/admin-auth': auth,
   });
-  assert.match((await orderActions.updateOrder({}, new FormData())).error, /sign-in/);
+  assert.match((await orderActions.cancelOrder({}, new FormData())).error, /order history/);
   assert.match((await adminActions.updateInventory({}, new FormData())).error, /sign-in/);
   assert.equal(touched, false);
 });
@@ -361,4 +362,49 @@ test('admin stock edits create scenarios without invalidating active reservation
     assert.throws(() => store.updateInventoryStock(1, -1, 2), /whole number/);
     assert.throws(() => store.updateInventoryStock(1, 10000, 2), /whole number/);
   } finally { store.close(); }
+});
+
+test('COD checks customer, eligibility and live totals, then reconciles a lost reply without replay', async () => {
+  const quote = basket.summariseBasket([basket.quoteLine({
+    productId: 1, variantId: 'dummyjson-1-s', quantity: 1,
+  }, product)], 'standard');
+  const data = form();
+  data.set('review', basket.basketReviewKey(quote));
+  const session = { cartToken: 'private' };
+  const orders = [];
+  let cod = false;
+  let submissions = 0;
+  const { purchase } = load('src/features/checkout/purchase.ts', {
+    '@/features/basket/utils/basket': basket,
+    '@/features/shop/cart': { checkoutCart: async token => ({ token, basket: quote, cod, lines: [[11, 1, 2000]] }) },
+    '@/features/orders/woo-orders': { ownerHeaders: () => ({}), wooOrders: async () => orders },
+    '@/lib/database/shop-store': { getShopStore: () => ({ update: (_, fn) => { fn(session); return session; } }) },
+    './utils/checkout': checkout,
+  }, { fetch: async (url, init) => {
+    submissions++;
+    const body = JSON.parse(init.body);
+    assert.equal(init.cache, 'no-store');
+    assert.equal(init.headers['Cart-Token'], 'private');
+    assert.equal(init.headers['X-Mini-Attempt'], session.attempt);
+    assert.equal(body.payment_method, 'cod');
+    assert.equal(body.billing_address.country, 'GB');
+    assert.equal(body.expected_total, String(quote.total));
+    orders.push({ attempt: session.attempt, id: '123' });
+    throw new Error('response lost');
+  } });
+  data.set('name', 'Shopper');
+  await assert.rejects(purchase('alice', data), /first and last/);
+  data.set('name', customer.name);
+  data.set('postcode', 'invalid');
+  await assert.rejects(purchase('alice', data), /postcode/);
+  data.set('postcode', customer.postcode);
+  assert.match((await purchase('alice', data)).error, /Cash on delivery/);
+  cod = true;
+  data.set('review', 'old quote');
+  assert.match((await purchase('alice', data)).error, /basket/);
+  assert.equal(submissions, 0);
+  data.set('review', basket.basketReviewKey(quote));
+  assert.equal((await purchase('alice', data)).id, '123');
+  assert.equal((await purchase('alice', data)).id, '123');
+  assert.equal(submissions, 1);
 });

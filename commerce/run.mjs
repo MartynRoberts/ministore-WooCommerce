@@ -35,6 +35,9 @@ mkdirSync(resolve(state, "mail"), { recursive: true });
 const credentials = resolve(state, "admin-password");
 if (action === "stop") {
   wpEnv("stop");
+} else if (action === "expiry") {
+  php("verify");
+  php("expiry");
 } else if (action === "control") {
   php("verify");
   const fixtures = JSON.parse(php("trading", "verify", true));

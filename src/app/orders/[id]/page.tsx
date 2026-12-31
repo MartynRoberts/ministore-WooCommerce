@@ -4,22 +4,18 @@ import { buttonStyles } from "@/components/ui/Button";
 import { Card, PageContainer } from "@/components/ui/Layout";
 import { notFound } from "next/navigation";
 import { getCurrentSessionId } from "@/features/shop/actions/shop";
-import { getShopStore } from "@/lib/database/shop-store";
+import { wooOrders } from "@/features/orders/woo-orders";
 import OrderSummary from "@/features/orders/components/OrderSummary";
 import OrderAnalytics from "@/features/orders/components/OrderAnalytics";
 
 const statusNames = {
   pending: "Payment pending",
-  paid: "Order confirmed",
   processing: "Preparing your order",
-  shipped: "Order shipped",
+  completed: "Order completed",
+  "on-hold": "Order on hold",
   cancelled: "Order cancelled",
-};
-const paymentNames = {
-  "simulated-paid": "Demo payment approved",
-  "simulated-pending": "Demo payment pending",
-  "simulated-refunded": "Demo payment refunded",
-  "simulated-cancelled": "Demo payment cancelled",
+  failed: "Order failed",
+  refunded: "Order refunded",
 };
 
 function formatDate(value: string) {
@@ -38,17 +34,18 @@ export default async function OrderPage({
   const sessionId = await getCurrentSessionId();
   if (!sessionId) notFound();
   const { id } = await params;
-  const order = await getShopStore().getOrder(sessionId, id);
+  const order = (await wooOrders(sessionId)).find(item => item.id === id);
   if (!order) notFound();
 
-  const status = order.status ?? "pending";
+  const status = order.status;
   const isCancelled = status === "cancelled";
-  const isPending = order.paymentStatus === "simulated-pending";
+  const stopped = isCancelled || status === "failed" || status === "refunded";
+  const isPending = status === "pending" || status === "on-hold";
   const heading = isCancelled
     ? "Order cancelled"
     : isPending
       ? "Order received"
-      : "Order confirmed";
+      : status === "processing" ? "Order confirmed" : statusNames[status];
 
   return (
     <PageContainer>
@@ -58,16 +55,16 @@ export default async function OrderPage({
         currency={order.quote.currency}
         itemCount={order.quote.lines.reduce((sum, line) => sum + line.quantity, 0)}
         deliveryMethod={order.quote.deliveryMethod}
-        paymentStatus={order.paymentStatus}
+        paymentStatus={"cod-" + status}
       />
       <section
-        className={`mb-8 rounded-lg border p-5 sm:p-6 ${isCancelled ? "border-danger bg-surface" : isPending ? "border-warning bg-surface-muted" : "border-success bg-surface"}`}
+        className={`mb-8 rounded-lg border p-5 sm:p-6 ${stopped ? "border-danger bg-surface" : isPending ? "border-warning bg-surface-muted" : "border-success bg-surface"}`}
       >
         <div className="flex gap-4">
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${isCancelled ? "bg-danger" : isPending ? "bg-warning" : "bg-success"}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${stopped ? "bg-danger" : isPending ? "bg-warning" : "bg-success"}`}
           >
-            {isCancelled ? (
+            {stopped ? (
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -110,10 +107,10 @@ export default async function OrderPage({
           <div>
             <h1 className="text-2xl font-bold">{heading}</h1>
             <p className="mt-1">
-              {isCancelled
+              {stopped
                 ? "This demo order will not be fulfilled."
                 : isPending
-                  ? "The simulated payment is pending. You can follow its progress below."
+                  ? "Check the status below before placing another order."
                   : `Thanks, ${order.customer.name}. Your demo order has been placed.`}
             </p>
             <p className="mt-3 text-sm text-text-muted">
@@ -139,10 +136,10 @@ export default async function OrderPage({
                   {statusNames[status]}
                 </h2>
                 <p className="mt-1 text-sm text-text-muted">
-                  {paymentNames[order.paymentStatus]}
+                  {status === "processing" || isPending ? "Payment due on delivery (cash)" : "Cash on delivery"}
                 </p>
               </div>
-              <OrderControls id={order.id} status={status} />
+              {(status === "pending" || status === "processing") && <OrderControls id={order.id} />}
             </div>
           </Card>
 
@@ -160,9 +157,9 @@ export default async function OrderPage({
           <Card className="p-4 sm:p-6">
             <h2 className="mb-5 text-xl font-bold">Order progress</h2>
             <ol className="grid gap-0">
-              {(order.events ?? []).map((event, index, events) => (
+              {order.events.map((event, index, events) => (
                 <li
-                  key={`${event.status}-${event.at}`}
+                  key={`${event.status}-${event.at}-${index}`}
                   className="grid grid-cols-[20px_minmax(0,1fr)] gap-3"
                 >
                   <div className="flex flex-col items-center">
@@ -178,7 +175,6 @@ export default async function OrderPage({
                     <p className="text-sm text-text-muted">
                       {formatDate(event.at)}
                     </p>
-                    {event.note && <p className="mt-1 text-sm">{event.note}</p>}
                   </div>
                 </li>
               ))}

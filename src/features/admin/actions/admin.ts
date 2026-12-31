@@ -1,9 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { ADMIN_COOKIE, createAdminToken, isAdmin, sameSecret, validAdminPasswordLength } from "../lib/admin-auth";
-import { getShopStore } from "@/lib/database/shop-store";
 
 type Result = { error?: string; success?: string };
 let attempts = { count: 0, since: 0 };
@@ -27,18 +25,7 @@ export async function logoutAdmin() {
   redirect("/admin/orders");
 }
 
-export async function updateInventory(_previous: Result, form: FormData): Promise<Result> {
+export async function updateInventory(): Promise<Result> {
   if (!await isAdmin()) return { error: "Administrator sign-in required." };
-  const integer = (name: string) => {
-    const value = form.get(name);
-    if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Stock must be a whole number.");
-    return Number(value);
-  };
-  try {
-    await getShopStore().updateInventoryStock(integer("productId"), integer("stock"), integer("expectedStock"));
-    revalidatePath("/admin/orders");
-    return { success: "Stock updated." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Unable to update stock." };
-  }
+  return { error: "Manage stock in WooCommerce admin." };
 }

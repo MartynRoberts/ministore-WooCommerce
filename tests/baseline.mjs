@@ -131,7 +131,7 @@ async function journey(browser, width) {
   await capture("basket", button("Continue to checkout"));
   await button("Continue to checkout").click();
   await capture("checkout", page.locator('input[name="name"]'));
-  assert(await button("Place order").isDisabled());
+  assert(await button("Place order").isEnabled());
   await main.getByText("£33.49", { exact: true }).waitFor();
 
   if (width === 1440) {
@@ -209,7 +209,10 @@ async function journey(browser, width) {
 let browser;
 try {
   browser = await chromium.launch();
-  for (const width of [1440, 390, 320]) await journey(browser, width);
+  if (process.argv.includes("--purchase")) {
+    const { purchaseJourney } = await import("./purchase.mjs");
+    results.push(...await purchaseJourney(browser, baseURL, output));
+  } else for (const width of [1440, 390, 320]) await journey(browser, width);
   const page = await browser.newPage({ baseURL });
   const items = [];
   for (let i = 1; i <= 5; i++) {
