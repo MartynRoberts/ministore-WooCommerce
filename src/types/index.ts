@@ -1,5 +1,9 @@
 export type Product = {
   id: number;
+  wooId?: number;
+  sizes?: { id: number; label: string; stock: number; price: number }[];
+  regularPrice?: number;
+  reviewCount?: number;
   title: string;
   description: string;
   price: number;

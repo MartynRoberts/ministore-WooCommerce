@@ -52,7 +52,7 @@ test("shows the added item before confirmation and uses the returned server quot
   render(<ShopProvider initialSession={session()}><Controls /></ShopProvider>);
 
   fireEvent.click(screen.getByRole("button", { name: "Add to basket" }));
-  expect(screen.getByText("1 items, 6350 pence")).toBeInTheDocument();
+  expect(screen.getByText("1 items, 0 pence")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Add to basket" })).toHaveAttribute("aria-disabled", "true");
 
   const confirmed = session(1);
@@ -135,7 +135,7 @@ test("delays the loading message, rolls back a failed add and permits retry or d
     expect(screen.getByText("0 items, 0 pence")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(actions.addToBasket).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("1 items, 6350 pence")).toBeInTheDocument();
+    expect(screen.getByText("1 items, 0 pence")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close basket drawer" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
@@ -149,18 +149,18 @@ test("delays the loading message, rolls back a failed add and permits retry or d
   }
 });
 
-test("recalculates delivery on quantity change and restores the basket after a failed removal", async () => {
+test("keeps confirmed totals while updating quantities and restores the basket after a failed removal", async () => {
   const increase = pendingResponse();
   const remove = pendingResponse();
   jest.mocked(actions.setBasketQty).mockReturnValueOnce(increase.promise).mockReturnValueOnce(remove.promise);
   render(<ShopProvider initialSession={session(1)}><Controls /></ShopProvider>);
 
   fireEvent.click(screen.getByRole("button", { name: "Increase" }));
-  expect(screen.getByText("2 items, 12000 pence")).toBeInTheDocument();
+  expect(screen.getByText("2 items, 6350 pence")).toBeInTheDocument();
   await act(async () => increase.resolve(session(2)));
 
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  expect(screen.getByText("0 items, 0 pence")).toBeInTheDocument();
+  expect(screen.getByText("0 items, 12000 pence")).toBeInTheDocument();
   await act(async () => remove.reject(new Error("Could not remove item")));
   expect(screen.getByText("2 items, 12000 pence")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("Could not remove item");

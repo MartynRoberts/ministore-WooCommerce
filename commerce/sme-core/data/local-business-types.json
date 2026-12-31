@@ -1,0 +1,1233 @@
+{
+  "source": "https://schema.org/version/latest/schemaorg-current-https.jsonld",
+  "attribution": "Adapted from Schema.org (https://schema.org/docs/terms.html), CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Labels and search terms added by SME Core.",
+  "types": {
+    "AccountingService": {
+      "label": "Accounting Service",
+      "category": "Financial Service",
+      "parents": [
+        "FinancialService"
+      ],
+      "synonyms": [
+        "accountant",
+        "bookkeeper"
+      ],
+      "url": "https://schema.org/AccountingService"
+    },
+    "AdultEntertainment": {
+      "label": "Adult Entertainment",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AdultEntertainment"
+    },
+    "AmusementPark": {
+      "label": "Amusement Park",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AmusementPark"
+    },
+    "AnimalShelter": {
+      "label": "Animal Shelter",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AnimalShelter"
+    },
+    "ArchiveOrganization": {
+      "label": "Archive Organization",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ArchiveOrganization"
+    },
+    "ArtGallery": {
+      "label": "Art Gallery",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ArtGallery"
+    },
+    "AutoBodyShop": {
+      "label": "Auto Body Shop",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AutoBodyShop"
+    },
+    "AutoDealer": {
+      "label": "Auto Dealer",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [
+        "car dealership"
+      ],
+      "url": "https://schema.org/AutoDealer"
+    },
+    "AutoPartsStore": {
+      "label": "Auto Parts Store",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness",
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AutoPartsStore"
+    },
+    "AutoRental": {
+      "label": "Auto Rental",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [
+        "car hire"
+      ],
+      "url": "https://schema.org/AutoRental"
+    },
+    "AutoRepair": {
+      "label": "Auto Repair",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [
+        "mechanic",
+        "garage"
+      ],
+      "url": "https://schema.org/AutoRepair"
+    },
+    "AutoWash": {
+      "label": "Auto Wash",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AutoWash"
+    },
+    "AutomatedTeller": {
+      "label": "Automated Teller",
+      "category": "Financial Service",
+      "parents": [
+        "FinancialService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AutomatedTeller"
+    },
+    "AutomotiveBusiness": {
+      "label": "Automotive Business",
+      "category": "Automotive Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/AutomotiveBusiness"
+    },
+    "Bakery": {
+      "label": "Bakery",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Bakery"
+    },
+    "BankOrCreditUnion": {
+      "label": "Bank or Credit Union",
+      "category": "Financial Service",
+      "parents": [
+        "FinancialService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BankOrCreditUnion"
+    },
+    "BarOrPub": {
+      "label": "Bar or Pub",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BarOrPub"
+    },
+    "BeautySalon": {
+      "label": "Beauty Salon",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BeautySalon"
+    },
+    "BedAndBreakfast": {
+      "label": "Bed and Breakfast",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BedAndBreakfast"
+    },
+    "BikeStore": {
+      "label": "Bike Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BikeStore"
+    },
+    "BookStore": {
+      "label": "Book Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BookStore"
+    },
+    "BowlingAlley": {
+      "label": "Bowling Alley",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/BowlingAlley"
+    },
+    "Brewery": {
+      "label": "Brewery",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Brewery"
+    },
+    "CafeOrCoffeeShop": {
+      "label": "Cafe or Coffee Shop",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [
+        "cafe",
+        "cafe bar"
+      ],
+      "url": "https://schema.org/CafeOrCoffeeShop"
+    },
+    "Campground": {
+      "label": "Campground",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Campground"
+    },
+    "Casino": {
+      "label": "Casino",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Casino"
+    },
+    "ChildCare": {
+      "label": "Child Care",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ChildCare"
+    },
+    "ClothingStore": {
+      "label": "Clothing Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ClothingStore"
+    },
+    "ComedyClub": {
+      "label": "Comedy Club",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ComedyClub"
+    },
+    "ComputerStore": {
+      "label": "Computer Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ComputerStore"
+    },
+    "ConvenienceStore": {
+      "label": "Convenience Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ConvenienceStore"
+    },
+    "CovidTestingFacility": {
+      "label": "Covid Testing Facility",
+      "category": "Medical Business",
+      "parents": [
+        "MedicalClinic"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/CovidTestingFacility"
+    },
+    "DaySpa": {
+      "label": "Day Spa",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/DaySpa"
+    },
+    "Dentist": {
+      "label": "Dentist",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness",
+        "MedicalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Dentist"
+    },
+    "DepartmentStore": {
+      "label": "Department Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/DepartmentStore"
+    },
+    "Distillery": {
+      "label": "Distillery",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Distillery"
+    },
+    "DryCleaningOrLaundry": {
+      "label": "Dry Cleaning or Laundry",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/DryCleaningOrLaundry"
+    },
+    "Electrician": {
+      "label": "Electrician",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "electrical contractor"
+      ],
+      "url": "https://schema.org/Electrician"
+    },
+    "ElectronicsStore": {
+      "label": "Electronics Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ElectronicsStore"
+    },
+    "EmergencyService": {
+      "label": "Emergency Service",
+      "category": "Emergency Service",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/EmergencyService"
+    },
+    "EmploymentAgency": {
+      "label": "Employment Agency",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/EmploymentAgency"
+    },
+    "EntertainmentBusiness": {
+      "label": "Entertainment Business",
+      "category": "Entertainment Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/EntertainmentBusiness"
+    },
+    "ExerciseGym": {
+      "label": "Exercise Gym",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [
+        "fitness centre"
+      ],
+      "url": "https://schema.org/ExerciseGym"
+    },
+    "FastFoodRestaurant": {
+      "label": "Fast Food Restaurant",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/FastFoodRestaurant"
+    },
+    "FinancialService": {
+      "label": "Financial Service",
+      "category": "Financial Service",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/FinancialService"
+    },
+    "FireStation": {
+      "label": "Fire Station",
+      "category": "Emergency Service",
+      "parents": [
+        "EmergencyService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/FireStation"
+    },
+    "Florist": {
+      "label": "Florist",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Florist"
+    },
+    "FoodEstablishment": {
+      "label": "Food Establishment",
+      "category": "Food Establishment",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/FoodEstablishment"
+    },
+    "FurnitureStore": {
+      "label": "Furniture Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/FurnitureStore"
+    },
+    "GardenStore": {
+      "label": "Garden Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/GardenStore"
+    },
+    "GasStation": {
+      "label": "Gas Station",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [
+        "petrol station"
+      ],
+      "url": "https://schema.org/GasStation"
+    },
+    "GeneralContractor": {
+      "label": "General Contractor",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "builder",
+        "building contractor",
+        "construction company",
+        "civil engineering",
+        "groundworks"
+      ],
+      "url": "https://schema.org/GeneralContractor"
+    },
+    "GolfCourse": {
+      "label": "Golf Course",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/GolfCourse"
+    },
+    "GovernmentOffice": {
+      "label": "Government Office",
+      "category": "Government Office",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/GovernmentOffice"
+    },
+    "GroceryStore": {
+      "label": "Grocery Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [
+        "supermarket"
+      ],
+      "url": "https://schema.org/GroceryStore"
+    },
+    "HVACBusiness": {
+      "label": "HVAC Business",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "heating",
+        "ventilation",
+        "air conditioning"
+      ],
+      "url": "https://schema.org/HVACBusiness"
+    },
+    "HairSalon": {
+      "label": "Hair Salon",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness"
+      ],
+      "synonyms": [
+        "hairdresser",
+        "barber"
+      ],
+      "url": "https://schema.org/HairSalon"
+    },
+    "HardwareStore": {
+      "label": "Hardware Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/HardwareStore"
+    },
+    "HealthAndBeautyBusiness": {
+      "label": "Health and Beauty Business",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/HealthAndBeautyBusiness"
+    },
+    "HealthClub": {
+      "label": "Health Club",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness",
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/HealthClub"
+    },
+    "HobbyShop": {
+      "label": "Hobby Shop",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/HobbyShop"
+    },
+    "HomeAndConstructionBusiness": {
+      "label": "Home and Construction Business",
+      "category": "Home and Construction Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [
+        "tradesperson",
+        "home improvements"
+      ],
+      "url": "https://schema.org/HomeAndConstructionBusiness"
+    },
+    "HomeGoodsStore": {
+      "label": "Home Goods Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/HomeGoodsStore"
+    },
+    "Hospital": {
+      "label": "Hospital",
+      "category": "Emergency Service",
+      "parents": [
+        "EmergencyService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Hospital"
+    },
+    "Hostel": {
+      "label": "Hostel",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Hostel"
+    },
+    "Hotel": {
+      "label": "Hotel",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Hotel"
+    },
+    "HousePainter": {
+      "label": "House Painter",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "decorator"
+      ],
+      "url": "https://schema.org/HousePainter"
+    },
+    "IceCreamShop": {
+      "label": "Ice Cream Shop",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/IceCreamShop"
+    },
+    "IndividualPhysician": {
+      "label": "Individual Physician",
+      "category": "Medical Business",
+      "parents": [
+        "Physician"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/IndividualPhysician"
+    },
+    "InsuranceAgency": {
+      "label": "Insurance Agency",
+      "category": "Financial Service",
+      "parents": [
+        "FinancialService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/InsuranceAgency"
+    },
+    "InternetCafe": {
+      "label": "Internet Cafe",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/InternetCafe"
+    },
+    "JewelryStore": {
+      "label": "Jewelry Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [
+        "jeweller"
+      ],
+      "url": "https://schema.org/JewelryStore"
+    },
+    "LegalService": {
+      "label": "Legal Service",
+      "category": "Legal Service",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [
+        "solicitor",
+        "lawyer",
+        "attorney"
+      ],
+      "url": "https://schema.org/LegalService"
+    },
+    "Library": {
+      "label": "Library",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Library"
+    },
+    "LiquorStore": {
+      "label": "Liquor Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/LiquorStore"
+    },
+    "LocalBusiness": {
+      "label": "Other local business",
+      "category": "General",
+      "parents": [],
+      "synonyms": [
+        "general",
+        "other"
+      ],
+      "url": "https://schema.org/LocalBusiness"
+    },
+    "Locksmith": {
+      "label": "Locksmith",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Locksmith"
+    },
+    "LodgingBusiness": {
+      "label": "Lodging Business",
+      "category": "Lodging Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/LodgingBusiness"
+    },
+    "MedicalBusiness": {
+      "label": "Medical Business",
+      "category": "Medical Business",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MedicalBusiness"
+    },
+    "MedicalClinic": {
+      "label": "Medical Clinic",
+      "category": "Medical Business",
+      "parents": [
+        "MedicalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MedicalClinic"
+    },
+    "MensClothingStore": {
+      "label": "Mens Clothing Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MensClothingStore"
+    },
+    "MobilePhoneStore": {
+      "label": "Mobile Phone Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MobilePhoneStore"
+    },
+    "Motel": {
+      "label": "Motel",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Motel"
+    },
+    "MotorcycleDealer": {
+      "label": "Motorcycle Dealer",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MotorcycleDealer"
+    },
+    "MotorcycleRepair": {
+      "label": "Motorcycle Repair",
+      "category": "Automotive Business",
+      "parents": [
+        "AutomotiveBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MotorcycleRepair"
+    },
+    "MovieRentalStore": {
+      "label": "Movie Rental Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MovieRentalStore"
+    },
+    "MovieTheater": {
+      "label": "Movie Theater",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MovieTheater"
+    },
+    "MovingCompany": {
+      "label": "Moving Company",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "removals"
+      ],
+      "url": "https://schema.org/MovingCompany"
+    },
+    "MusicStore": {
+      "label": "Music Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/MusicStore"
+    },
+    "NailSalon": {
+      "label": "Nail Salon",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/NailSalon"
+    },
+    "NightClub": {
+      "label": "Night Club",
+      "category": "Entertainment Business",
+      "parents": [
+        "EntertainmentBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/NightClub"
+    },
+    "Notary": {
+      "label": "Notary",
+      "category": "Legal Service",
+      "parents": [
+        "LegalService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Notary"
+    },
+    "OfficeEquipmentStore": {
+      "label": "Office Equipment Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/OfficeEquipmentStore"
+    },
+    "Optician": {
+      "label": "Optician",
+      "category": "Medical Business",
+      "parents": [
+        "MedicalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Optician"
+    },
+    "OutletStore": {
+      "label": "Outlet Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/OutletStore"
+    },
+    "PawnShop": {
+      "label": "Pawn Shop",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PawnShop"
+    },
+    "PetStore": {
+      "label": "Pet Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PetStore"
+    },
+    "Pharmacy": {
+      "label": "Pharmacy",
+      "category": "Medical Business",
+      "parents": [
+        "MedicalBusiness"
+      ],
+      "synonyms": [
+        "chemist"
+      ],
+      "url": "https://schema.org/Pharmacy"
+    },
+    "Physician": {
+      "label": "Physician",
+      "category": "Medical Business",
+      "parents": [
+        "MedicalBusiness"
+      ],
+      "synonyms": [
+        "doctor",
+        "GP"
+      ],
+      "url": "https://schema.org/Physician"
+    },
+    "PhysiciansOffice": {
+      "label": "Physicians Office",
+      "category": "Medical Business",
+      "parents": [
+        "Physician"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PhysiciansOffice"
+    },
+    "Plumber": {
+      "label": "Plumber",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "plumbing"
+      ],
+      "url": "https://schema.org/Plumber"
+    },
+    "PoliceStation": {
+      "label": "Police Station",
+      "category": "Emergency Service",
+      "parents": [
+        "EmergencyService"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PoliceStation"
+    },
+    "PostOffice": {
+      "label": "Post Office",
+      "category": "Government Office",
+      "parents": [
+        "GovernmentOffice"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PostOffice"
+    },
+    "PublicSwimmingPool": {
+      "label": "Public Swimming Pool",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/PublicSwimmingPool"
+    },
+    "RadioStation": {
+      "label": "Radio Station",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/RadioStation"
+    },
+    "RealEstateAgent": {
+      "label": "Real Estate Agent",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [
+        "estate agent",
+        "realtor"
+      ],
+      "url": "https://schema.org/RealEstateAgent"
+    },
+    "RecyclingCenter": {
+      "label": "Recycling Center",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/RecyclingCenter"
+    },
+    "Resort": {
+      "label": "Resort",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Resort"
+    },
+    "Restaurant": {
+      "label": "Restaurant",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Restaurant"
+    },
+    "RoofingContractor": {
+      "label": "Roofing Contractor",
+      "category": "Home and Construction Business",
+      "parents": [
+        "HomeAndConstructionBusiness"
+      ],
+      "synonyms": [
+        "roofer"
+      ],
+      "url": "https://schema.org/RoofingContractor"
+    },
+    "SelfStorage": {
+      "label": "Self Storage",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/SelfStorage"
+    },
+    "ShoeStore": {
+      "label": "Shoe Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ShoeStore"
+    },
+    "ShoppingCenter": {
+      "label": "Shopping Center",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ShoppingCenter"
+    },
+    "SkiResort": {
+      "label": "Ski Resort",
+      "category": "Lodging Business",
+      "parents": [
+        "Resort",
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/SkiResort"
+    },
+    "SportingGoodsStore": {
+      "label": "Sporting Goods Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/SportingGoodsStore"
+    },
+    "SportsActivityLocation": {
+      "label": "Sports Activity Location",
+      "category": "Sports Activity Location",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/SportsActivityLocation"
+    },
+    "SportsClub": {
+      "label": "Sports Club",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/SportsClub"
+    },
+    "StadiumOrArena": {
+      "label": "Stadium or Arena",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/StadiumOrArena"
+    },
+    "Store": {
+      "label": "Store",
+      "category": "Store",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Store"
+    },
+    "TattooParlor": {
+      "label": "Tattoo Parlor",
+      "category": "Health and Beauty Business",
+      "parents": [
+        "HealthAndBeautyBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/TattooParlor"
+    },
+    "TelevisionStation": {
+      "label": "Television Station",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/TelevisionStation"
+    },
+    "TennisComplex": {
+      "label": "Tennis Complex",
+      "category": "Sports Activity Location",
+      "parents": [
+        "SportsActivityLocation"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/TennisComplex"
+    },
+    "TireShop": {
+      "label": "Tire Shop",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [
+        "tyres"
+      ],
+      "url": "https://schema.org/TireShop"
+    },
+    "TouristInformationCenter": {
+      "label": "Tourist Information Center",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/TouristInformationCenter"
+    },
+    "ToyStore": {
+      "label": "Toy Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/ToyStore"
+    },
+    "TravelAgency": {
+      "label": "Travel Agency",
+      "category": "Other businesses",
+      "parents": [
+        "LocalBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/TravelAgency"
+    },
+    "VacationRental": {
+      "label": "Vacation Rental",
+      "category": "Lodging Business",
+      "parents": [
+        "LodgingBusiness"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/VacationRental"
+    },
+    "WholesaleStore": {
+      "label": "Wholesale Store",
+      "category": "Store",
+      "parents": [
+        "Store"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/WholesaleStore"
+    },
+    "Winery": {
+      "label": "Winery",
+      "category": "Food Establishment",
+      "parents": [
+        "FoodEstablishment"
+      ],
+      "synonyms": [],
+      "url": "https://schema.org/Winery"
+    }
+  }
+}

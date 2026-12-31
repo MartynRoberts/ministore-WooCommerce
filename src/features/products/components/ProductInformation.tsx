@@ -156,7 +156,7 @@ export default function ProductInformation({
           </p>
           <ProductActions
             key={product.id}
-            product={{ id: product.id, category: product.category, title: product.title, image: product.image, price: product.price }}
+            product={product}
             available={(product.stock ?? 1) > 0}
           />
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
@@ -237,7 +237,7 @@ export default function ProductInformation({
             )}
           </div>
           <p className="text-text-muted">
-            {reviews.length} verified demo{" "}
+            {reviews.length}{" "}
             {reviews.length === 1 ? "review" : "reviews"}
           </p>
         </div>

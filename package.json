@@ -15,15 +15,28 @@
     "test:storybook": "vitest run --project storybook",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "chromatic": "npx chromatic --project-token=chpt_77b8b42bb9858b7"
+    "chromatic": "npx chromatic --project-token=chpt_77b8b42bb9858b7",
+    "commerce:setup": "node commerce/run.mjs setup",
+    "commerce:test": "node tests/commerce.mjs",
+    "commerce:start": "node commerce/run.mjs start",
+    "commerce:stop": "node commerce/run.mjs stop",
+    "commerce:seed": "node commerce/run.mjs seed",
+    "commerce:photos": "node commerce/run.mjs photos",
+    "commerce:expiry": "node commerce/run.mjs expiry",
+    "commerce:control": "node commerce/run.mjs control",
+    "commerce:sandbox": "node commerce/run.mjs sandbox",
+    "commerce:stripe": "node commerce/run.mjs stripe",
+    "commerce:verify": "node commerce/run.mjs verify"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
+    "entities": "^6.0.1",
     "next": "^16.3.4",
     "postcss": "^8.5.8",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "ws": "^8.21.3"
+    "ws": "^8.21.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "latest",
@@ -43,6 +56,8 @@
     "@types/ws": "^8.18.1",
     "@vitest/browser-playwright": "latest",
     "@vitest/coverage-v8": "latest",
+    "@wordpress/env": "12.4.1",
+    "axe-core": "4.11.1",
     "chromatic": "^18.14.6",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",

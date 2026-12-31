@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatGBP } from "@/utils/money";
 import { useShop } from "@/features/shop/providers/ShopProvider";
 
 import { getVariants, type BasketProduct } from "@/features/basket/utils/basket";
@@ -19,19 +20,23 @@ export default function ProductActions({
   const isFavourite = favourites.includes(product.id);
 
   const variants = getVariants(product);
-  const isClothing = variants.length > 1;
+  const isClothing = variants.length > 1 || variants[0].label !== "Standard";
 
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+
+  const choice = variants.find(option => option.id === selectedSize && option.stock !== 0);
 
   return (
     <div className="mt-4">
       {/* Size selector */}
       {isClothing && (
         <div className="mb-4">
-          <p className="mb-2 font-medium">Size</p>
+          <p className="mb-2 font-medium" aria-live="polite">
+            Size{choice?.price !== undefined && choice.price !== product.price && ` · ${choice.label} ${formatGBP(choice.price)}`}
+          </p>
 
           <div className="flex justify-start gap-2">
-            {variants.map(({ id: variantId, label: size }) => {
+            {variants.map(({ id: variantId, label: size, stock }) => {
               const selected = selectedSize === variantId;
 
               return (
@@ -39,6 +44,8 @@ export default function ProductActions({
                   variant={selected ? "primary" : "secondary"}
                   size="sm"
                   key={size}
+                  disabled={stock === 0}
+                  aria-pressed={selected}
                   onClick={() => setSelectedSize(variantId)}
                   className="mb-8 h-10 w-12 px-0"
                 >
@@ -56,7 +63,7 @@ export default function ProductActions({
           size="lg"
           onAdd={() => addToBasket(product, selectedSize ?? variants[0].id)}
           available={available}
-          disabled={isClothing && !selectedSize}
+          disabled={isClothing && !choice}
           className="mb-8 flex-1"
         />
 

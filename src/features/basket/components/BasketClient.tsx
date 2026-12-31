@@ -63,7 +63,7 @@ export default function BasketClient({ recommendations }: { recommendations: Rea
       </fieldset>
       <aside className="rounded-lg border border-border bg-surface p-4">
         <h2 className="mb-4 text-xl font-bold">Order summary</h2>
-        <p className="mb-4 flex justify-between"><span>Subtotal</span><span>{money(basket.subtotal)}</span></p>
+        <p className="mb-4 flex justify-between"><span>Subtotal</span><span>{pending ? "Updating…" : money(basket.subtotal)}</span></p>
         <p className="mb-4 text-sm text-text-muted">Delivery calculated at checkout.</p>
         <CheckoutButton disabled={!basket.canCheckout || pending} />
       </aside>

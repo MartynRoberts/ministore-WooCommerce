@@ -17,3 +17,5 @@ export async function toggleFavourite() { return session }
 export async function setBasketQty() { return session }
 export async function setDelivery() { return session }
 export async function clearFavourites() { return session }
+
+export async function setCoupon() { return session }

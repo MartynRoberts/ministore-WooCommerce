@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import CatalogueError from "./error";
 import { ShopProvider } from "@/features/shop/providers/ShopProvider";
 import BasketDrawer from "@/features/basket/components/BasketDrawer";
 import { getShopSession } from "@/features/shop/actions/shop";
@@ -50,7 +51,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getShopSession();
+  const session = await getShopSession().catch(() => null);
+  if (!session) {
+    return <html lang="en"><body><main><CatalogueError /></main></body></html>;
+  }
 
   return (
     <html lang="en">

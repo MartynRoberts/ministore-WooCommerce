@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { api } from "@/lib/api";
 import { getShopStore } from "@/lib/database/shop-store";
 import { rankRecommendations } from "@/features/products/utils/recommendations";
-import { emptyShop, quoteBasket, updateLine, validateProductId, validateQuantity, type ShopSession, type StoredShop, type DeliveryMethod } from "@/features/basket/utils/basket";
+import { getVariants, isDeliveryMethod, validateProductId, validateQuantity, type BasketProduct, type ShopSession, type StoredShop, type DeliveryMethod } from "@/features/basket/utils/basket";
+import { wooSession, emptySession } from "../cart";
 
 const COOKIE_NAME = "ministore_session_v2";
 const validSessionId = (id?: string): id is string => Boolean(id && /^[a-f0-9]{64}$/.test(id));
@@ -19,38 +20,32 @@ async function sessionId(create = false) {
   jar.set(COOKIE_NAME, next, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
   return next;
 }
-async function present(shop: StoredShop): Promise<ShopSession> {
-  const products = shop.lines.length ? await api.getProducts() : [];
-  return { basket: quoteBasket(shop, products), favourites: shop.favs };
-}
 export async function getShopSession(): Promise<ShopSession> {
   const id = await sessionId();
-  return present(id ? await getShopStore().read(id) : emptyShop());
-}
-async function updateShop(change: (shop: StoredShop) => void) {
-  const id = await sessionId(true);
-  const shop = await getShopStore().update(id!, change);
-  revalidatePath("/", "layout");
-  return shop;
+  return id ? wooSession(id) : emptySession();
 }
 async function mutate(change: (shop: StoredShop) => void) {
-  return present(await updateShop(change));
+  const id = (await sessionId(true))!;
+  await getShopStore().update(id, change);
+  revalidatePath("/", "layout");
+  return wooSession(id);
 }
 export async function addToBasket(productId: number, variantId: string) {
   validateProductId(productId);
   const product = await api.getProduct(productId);
   if (!product) throw new Error("This product is unavailable.");
-  const shop = await updateShop(shop => updateLine(shop, product, variantId, 1, true));
+  const option = getVariants(product).find(item => item.id === variantId);
+  if (!option?.wooId) throw new Error("Choose a valid product option.");
+  const session = await wooSession((await sessionId(true))!, { kind: "add", id: option.wooId, variantId });
   const products = await api.getProducts();
-  const basketProductIds = new Set(shop.lines.map(line => line.productId));
+  const basketProductIds = new Set(session.basket.lines.map(line => line.productId));
   const candidates = products.filter(candidate =>
     candidate.category === product.category && (candidate.stock ?? 1) > 0 && !basketProductIds.has(candidate.id)
   );
   return {
-    basket: quoteBasket(shop, products),
-    favourites: shop.favs,
-    recommendations: rankRecommendations(product, candidates, 2).map(
-      ({ id, title, category, image, price }) => ({ id, title, category, image, price }),
+    ...session,
+    recommendations: rankRecommendations(product, candidates, 2).map<BasketProduct>(
+      ({ id, title, category, image, price, stock, sizes, wooId }) => ({ id, title, category, image, price, stock, sizes, wooId }),
     ),
   };
 }
@@ -58,20 +53,15 @@ export async function setBasketQty(variantId: string, quantity: number) {
   validateQuantity(quantity);
   const id = await sessionId();
   if (!id) throw new Error("Your basket is empty.");
-  const line = (await getShopStore().read(id)).lines.find(line => line.variantId === variantId);
-  if (!line) throw new Error("This item is no longer in your basket.");
-  // Removal must also work for products no longer in the catalogue.
-  if (quantity === 0) return mutate(shop => { shop.lines = shop.lines.filter(line => line.variantId !== variantId); });
-  const product = await api.getProduct(line.productId);
-  if (!product) throw new Error("This product is unavailable. Please remove it.");
-  return mutate(shop => {
-    if (!shop.lines.some(line => line.variantId === variantId)) throw new Error("This item is no longer in your basket.");
-    updateLine(shop, product, variantId, quantity);
-  });
+  return wooSession(id, { kind: "quantity", variantId, quantity });
 }
 export async function setDelivery(method: DeliveryMethod) {
-  if (!["standard", "premium", "next-day"].includes(method)) throw new Error("Invalid delivery option.");
-  return mutate(shop => { shop.delivery = method; });
+  if (!isDeliveryMethod(method)) throw new Error("Invalid delivery option.");
+  return wooSession((await sessionId(true))!, { kind: "delivery", method });
+}
+export async function setCoupon(code: string | null) {
+  if (code !== null && (typeof code !== "string" || code.length > 32)) throw new Error("Invalid coupon.");
+  return wooSession((await sessionId(true))!, { kind: "coupon", code: code?.trim() ?? null });
 }
 export async function toggleFavourite(productId: number, selected?: boolean) {
   validateProductId(productId);
@@ -87,7 +77,7 @@ export async function toggleFavourite(productId: number, selected?: boolean) {
   });
 }
 export async function clearBasket() {
-  return mutate(shop => { shop.lines = []; });
+  return wooSession((await sessionId(true))!, { kind: "clear" });
 }
 export async function clearFavourites() {
   return mutate(shop => { shop.favs = []; });

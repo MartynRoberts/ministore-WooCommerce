@@ -10,7 +10,7 @@ export async function GET(request: Request) {
       items: result.items.map(({ id, title, image, category }) => ({ id, title, image, category })),
       total: result.total,
     }, {
-      headers: { "Cache-Control": "public, max-age=60" },
+      headers: { "Cache-Control": "no-store" },
     });
   } catch {
     return Response.json({ error: "Suggestions are unavailable." }, { status: 503 });

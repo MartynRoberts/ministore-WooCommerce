@@ -1,9 +1,319 @@
 # MiniStore WooCommerce
 
 Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerce-plan.md).
-The application below is the original MiniStore baseline. WooCommerce integration is planned.
+See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
+Next.js reads products, images and private baskets from the isolated
+WooCommerce shop. Favourites stay in MiniStore. The React checkout submits
+guest cash-on-delivery orders to WooCommerce. No money is taken or goods
+shipped. Use fictional delivery details only.
+
+## Local WooCommerce development
+
+Use this clone only, Docker Desktop with Linux containers and Compose, Node
+24.18+ and npm 11.16+ (some wp-env dependencies require these versions).
+Use a local Docker context. Check that port 8898 is free before first setup.
+Reserve 3000 for the separate Next.js app. From this directory run
+
+```sh
+npm ci
+npm run commerce:setup
+npm run commerce:verify
+```
+
+The first run needs registry and WordPress download access. The checked-in
+[wp-env configuration](.wp-env.json) is a working example with no secrets.
+Use the npm wrappers to apply [loopback bindings and image pins](commerce/docker.mjs).
+Raw wp-env commands bypass these protections. WordPress 7.2, WooCommerce
+11.4.2, PHP 8.3 and wp-env 12.4.1 run with a private MariaDB service.
+The Compose project name includes the checkout directory and a path hash.
+Keep the folder in place so it continues to use the same Docker volumes.
+
+| Command | Behaviour |
+| --- | --- |
+| `npm run commerce:setup` | Start the isolated stack and initialise the UK shop once. Safe to repeat. |
+| `npm run commerce:start` | Start or resume the same fixture, including first-run setup if needed. |
+| `npm run commerce:seed` | Initialise defaults, catalogue and trading fixtures. Existing records keep admin edits. |
+| `npm run commerce:control` | Place one new local guest COD order per run. Check the order and captured mail. |
+| `npm run commerce:stripe` | Check the offline Stripe adapter and loopback webhook with an inert event. |
+| `npm run commerce:sandbox` | Opt in to a Stripe test decline, retry, event replay and refund. See [setup](#opt-in-stripe-sandbox-checks). |
+| `npm run commerce:expiry` | Measure a default hold and a one-minute expiry on a new MINI-194 draft. |
+| `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
+| `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
+| `npm run commerce:test` | Run the local regression suite including a COD purchase and cancellation. |
+| `npm run commerce:stop` | Stop this project and retain data. There is no reset command. |
+
+Open [WordPress admin](http://localhost:8898/wp-admin/) as `admin` using
+the generated password in `.data/commerce/admin-password`. Keep the entire
+ignored `.data/commerce/` directory private. Changing the password in admin
+also requires updating this file for verification. Use synthetic data only.
+The shop has pretty permalinks, GBP, GB address fields, London time, guest
+checkout and published shop, basket, checkout and account pages.
+
+The local must-use plugin intercepts WordPress mail in
+`.data/commerce/mail/messages.jsonl` outside the web root, blocks WordPress
+HTTP requests and Woo webhook delivery, and disables Woo tracking.
+No fulfilment, payment or analytics extensions are connected. This is an
+application-level restriction. Keep the fixture local and avoid adding
+external integrations. If startup fails, check Docker, available memory
+and port conflicts before rerunning setup. Never delete volumes to retry.
+
+### Reproduce the local regression suite
+
+Use a fresh checkout of **ministore-woocommerce** with a short lowercase
+folder name. Leave environment files, databases and credentials behind.
+Only one checkout can use port 8898 at a time. Stop the previous shop
+from its own directory with `npm run commerce:stop`. From the new root run
+
+```sh
+npm ci
+npx playwright install chromium
+npm run commerce:setup
+npm run commerce:seed
+npm run commerce:test
+```
+
+Setup includes the first seed. The second should report zero new catalogue
+records and reuse the trading fixtures. WordPress owns public copy, FAQs
+and business details. Woo owns products, stock, rates, coupons and orders.
+The seed adds one store editor and two public FAQs alongside the shop
+fixtures below. Use the default content and stock for tests. For a full
+gallery replay run `npm run commerce:photos` before testing. The default
+placeholder run needs no product CDN or payment account.
+
+The suite checks the running fixture, lint, server and component tests,
+Storybook interactions in Chromium, the Next production build and the
+home, basket and competing checkout journeys. Browser servers use temporary
+loopback ports. Stop concurrent Next builds and avoid purchases or editor
+changes during the run. The test leaves a cancelled COD order and captured
+mail. Stripe probes and sandbox transactions are separate commands.
+
+Inspect the printed `.data/woo-*/results.json` files for overflow and axe
+violations and the PNGs alongside them for visual review. When the original
+local `.data/baseline-SFylr1/` captures exist, matching filenames also
+report height changes and changed pixels in the shared area. Differences
+require review. Homepage controls and captures use `.data/home-managed/`.
+Automated checks cover selected states and cannot establish WCAG compliance.
+Keep the output private, especially SQLite files and captured mail.
+
+If a stage fails the suite stops there. Install the locked Chromium build
+with the command above for browser launch errors. For fixture mismatches
+check Woo Orders and MINI-83 size M before retrying. Cancel an interrupted
+test order through Woo admin if appropriate and verify one M is available.
+Reseeding preserves edits. To start clean, stop the shop and use a new
+checkout path with separate volumes. Never remove shared Docker data.
+
+### Local catalogue
+
+Setup and start also run the seed. The WP-CLI importer reads
+`src/data/products.json` via Node and creates 179 simple products and 15
+variable products with four sizes each. The ignored
+`.data/commerce/catalogue.json` maps each MiniStore URL and source ID to
+its Woo permalink, ID, SKU and size IDs. Keep the private source ID and
+size metadata intact. Verification reports differences from the original
+fixture after edits. Seeding does not reset those edits.
+
+Stock is synthetic. Each purchasable SKU starts with ten units except
+MINI-2 (sold out), MINI-3 (one) and MINI-83 (S/M/L/XL have 0/1/5/8).
+MINI-4 has a synthetic £9.99 sale price against its £12.99 regular price.
+Setup uses a shared placeholder. Run `npm run commerce:photos` once to
+populate featured images and galleries. The command caches all 668 WebPs
+under ignored `commerce/cli/media/` and imports 474 full-size photos.
+WooCommerce creates its own thumbnails. Existing custom images and galleries
+are preserved. Rerun after an interruption to resume. The Next.js catalogue
+uses the same media through the local `/woo-media/` rewrite. See the [media review](docs/woocommerce-progress.md)
+before publishing or distributing the images.
+
+### Local orders and delivery
+
+Setup creates two fictional customer accounts and four historical orders
+(pending, processing, completed and cancelled). Find them in WordPress
+under WooCommerce → Customers and WooCommerce → Orders. The hidden products
+`FIXTURE-history`, `FIXTURE-boundary` and `FIXTURE-penny` have no stock
+tracking. Exclude these products from the Next.js catalogue. The option
+`ministore_trading_ids` records seed IDs so reruns preserve edits.
+Verification expects the original fixture values. Investigate differences
+in admin before rerunning. Initial setup expects no existing shipping zones.
+
+The GB zone has three flat rates. Standard costs £3.50 below £100 and
+is free from £100 on the discounted merchandise total. The local plugin
+changes the cost while retaining the same rate ID. Premium is £4.50 and
+Next-day is £5.00. All three accept cash on delivery. Demo prices are
+final GBP amounts with tax calculation disabled and no VAT breakdown.
+Each fixed basket coupon takes £5 off when eligible. Try `mini-five`
+(valid), `mini-expired` (expired) and `mini-hundred` (£100 minimum).
+
+`commerce:verify` exercises disposable carts without submitting orders.
+Run `npm run commerce:control` separately to test Woo's own Store API
+checkout without Next.js. It creates a £99.99 item order with £3.50
+Standard delivery. Processing means £103.49 is due on delivery. No money
+is collected or goods shipped. Check Orders before retrying an interrupted
+control run as each submission creates a new order.
+
+### Run the migrated storefront
+
+After setup or `npm run commerce:start`, run `npm run dev` in this clone
+and open [MiniStore](http://localhost:3000). Leave `DATABASE_URL` and
+analytics settings unset for local SQLite. Avoid copying any original
+environment files. For a repeatable browser check, load the photos, run
+`npm run build` and then `node tests/baseline.mjs` with Chromium installed.
+The replay uses a disposable SQLite database and writes screenshots and
+results under an ignored `.data/woo-*` directory.
+
+The server reads visible Store API products in pages of 100. The local
+[plugin](commerce/mu-plugins/catalogue.php) exposes only the source ID,
+available stock and size options in the MiniStore product extension.
+Keep the imported identity, tracked stock, GBP with two decimal places
+and clothing size labels intact. Unexpected catalogue data fails validation.
+The product snapshot is seed and test input only. The original URL IDs and
+saved favourites survive SKU and title edits.
+
+The public catalogue can be reused in memory for up to 60 seconds.
+Next checks a public revision file in WordPress uploads before reuse.
+Woo product and stock saves change that file. Reload to see admin edits.
+A stopped shop shows a retry screen. If only PHP or the database is
+unavailable while Apache still serves the file, previously validated public
+results can remain visible until expiry. Basket reads and checkout review always request fresh
+Woo cart data. A cold read can take several seconds on Docker Desktop.
+
+### Private Woo baskets
+
+Add a product and open the drawer or basket. Choose sizes separately on
+the product page. Use the quantity buttons or remove a size and add another.
+Continue to checkout to select delivery and apply or remove one coupon.
+Use the codes listed above. Prices and shipping come from Woo. If the
+price or quantity changes before checkout, review the updated basket and
+continue again. No stock is held while you review the form.
+
+The opaque 30-day session cookie identifies a server-side record containing
+favourites and a Woo Cart-Token. Treat SQLite files and backups as private.
+The token goes only to the local Store API in a request header. A lost
+or expired Woo cart starts empty and keeps favourites while the MiniStore
+session is valid. Pre-migration simulated lines are ignored. A failed
+write triggers a cart read. If the shop remains unavailable, reload after
+recovery to check the basket before trying again.
+
+The local fixture supports one GB shipping package with Standard, Premium
+and Next-day labels. Rate IDs come from the current package. Keep these
+labels and the fixture currency and tax settings intact. The default
+browser replay stops before submitting a purchase.
+
+### Local cash on delivery
+
+Use a first and last name, an example.invalid email and a fictional GB
+address with a UK postcode. Review the delivery rate and discount and
+choose Place order. WooCommerce checks the live cart, reserves stock at
+submission and normally changes the order to processing. The total is due
+on delivery. Stock falls immediately. View the order in /orders or follow
+the confirmation link. Losing the session cookie loses access to this
+guest history. Staff use /admin to open WooCommerce Orders and manage
+stock under Products with the local WordPress login.
+
+If submission is interrupted, check /orders before retrying. MiniStore
+looks up the current attempt before posting again. If the outcome stays
+unclear, check Woo admin before creating a fresh basket. Cancel an unpaid
+pending or processing COD order from its detail page to restore stock.
+Use the fixture's high-performance order storage (HPOS) and keep the
+[orders plugin](commerce/mu-plugins/orders.php) mounted.
+
+After a build, run `node tests/baseline.mjs --purchase` for a separate
+two-browser purchase test. It needs the last M of MINI-83 and creates
+a real local COD order, checks captured mail, then cancels the order.
+Check Woo admin after any interruption. Run it separately from the default
+replay and commerce:verify because they expect the original stock.
+Run the expiry probe separately as well. It creates a temporary draft
+for normal Woo cleanup and lowers available MINI-194 by one for a minute.
+It changes no global stock settings.
+
+### Offline Stripe compatibility checks
+
+Run `npm run commerce:start` to install WooCommerce Stripe Gateway 11.3.0,
+then `npm run commerce:stripe` and `npm run commerce:verify` separately.
+The [offline settings](commerce/mu-plugins/stripe.php) force test mode,
+ignore saved gateway credentials and keep card payments disabled.
+Leave the network blocks in place. Do not enter keys in WordPress.
+The probe checks a verification URL for an unsaved order, sends a
+modified event, a signed event and a replay to loopback, and updates
+the extension's webhook diagnostics. Its local signing secret expires
+after one minute. A mail probe stays in the local capture file.
+No Stripe service is contacted. COD remains available.
+
+### Opt-in Stripe sandbox checks
+
+Start the local stack first. Use a dedicated Stripe sandbox. Put
+STRIPE_PUBLISHABLE_KEY and STRIPE_SECRET_KEY in the ignored
+`.data/commerce/stripe.env` file as plain KEY=value lines. Only pk_test_ and
+sk_test_ keys are accepted. Keep these private. Extract the official
+[Stripe CLI 1.57.0 Windows x64 release](https://github.com/stripe/stripe-cli/releases/tag/v1.57.0)
+to .data/commerce/stripe-cli/stripe.exe. The runner checks its SHA-256.
+Browser tests require Playwright Chromium.
+
+Run one scenario at a time. Each creates a real local guest order with
+synthetic details and a GBP 4.50 sandbox intent on a hidden stock fixture.
+
+    npm run commerce:sandbox
+    npm run commerce:sandbox -- authenticate
+    npm run commerce:sandbox -- abandon
+
+The default exercises a decline and retry with a Cart-Token. Authentication
+uses a Stripe-hosted field in an isolated Chromium page, Woo session cookies
+and a nonce. Successful runs refund through Stripe without restocking.
+Abandonment closes the challenge, then explicitly cancels the test intent
+and local order. It does not simulate automatic expiry.
+
+The CLI listener buffers signed test events on loopback and forwards only
+the matching success and refund to Woo twice. No saved webhook secret is
+needed. Only runner requests can use a short-lived container key file.
+Normal admin, storefront, COD and offline commands stay isolated. If
+interrupted, check Stripe and Woo before retrying. A test payment or stock
+hold can remain. The session expires after 15 minutes. The runner removes
+the key file on normal exit. Recreating the web container clears any
+orphaned files. Never use live credentials or real customer data.
+
+The [Phase 8 evidence](docs/woocommerce-progress.md) records the sandbox
+results and the remaining storefront work. For upgrades,
+back up the local WordPress directory including uploads and the database.
+Use the npm wrappers so configuration changes reuse installed versions.
+
+### WordPress content
+
+Run `npm run commerce:start` after upgrading an existing fixture. This mounts
+the pinned [SME Core copy](commerce/sme-core/) and the CLI's read-only
+homepage image source. The first seed imports five original photos into
+Media, resolves the [original selections](src/data/home.json) to Woo IDs
+and creates the local business profile, two FAQs and an Editor. Later seeds
+preserve published changes. Keep the content options and fixture markers.
+
+Sign in at [WordPress](http://localhost:8898/wp-admin/) as `store-editor`
+using the generated password in ignored `.data/commerce/editor-password`.
+
+- Open **Store homepage**. Choose JPEG, PNG or WebP images, edit labels and
+  select category destinations. Hero and View all can link to all products.
+  Select up to eight categories and ten products in order. Skip removes a
+  slot. Duplicate selections appear once. Publish and reload the storefront.
+- **Business details** and **FAQs** supply the footer Help links at `/help`.
+  Publish a question with an answer and display order. Only unprotected
+  published answers appear. Use fictional public details.
+- Refresh to read changes. Next fetches `/wp-json/ministore/v1/content`
+  without caching. Missing copy or images use the bundled originals.
+  Empty selections fall back to available Woo records. If the content
+  endpoint fails the homepage still needs the Woo catalogue. Next owns
+  public metadata, canonical URLs, sitemap and product JSON-LD.
+
+After loading photos and building, run `node tests/home.mjs` on the original
+fixture. It writes screenshots under `.data/home-managed/` and compares
+local references when present. Then optionally run
+`node tests/home.mjs --edit` with Docker access. It publishes a temporary
+tagline, repeats the seed and restores the original. Avoid concurrent edits.
+If interrupted, restore the tagline from `src/data/home.json` and check
+the homepage. `npm run commerce:verify` now also creates and removes three
+temporary FAQ visibility probes. See the [Phase 9 evidence](docs/woocommerce-progress.md).
 
 ## Original MiniStore
+
+The remaining sections describe the original application at the Phase 1
+baseline. Follow the setup above for this local migration. The original
+supplier, deployment instructions and historical test counts below apply
+to the source project.
 
 MiniStore is a full-stack ecommerce demonstration built to show how I approach
 production-style frontend architecture, server-side business rules, data

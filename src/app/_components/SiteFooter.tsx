@@ -15,9 +15,9 @@ const footerColumns = [
   {
     title: "Help",
     links: [
-      { label: "Contact us", href: "#" },
-      { label: "Delivery", href: "#" },
-      { label: "Returns", href: "#" },
+      { label: "Contact us", href: "/help" },
+      { label: "Delivery", href: "/help#faqs" },
+      { label: "Returns", href: "/help#faqs" },
     ],
   },
   {
@@ -64,8 +64,8 @@ export default function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      aria-describedby="footer-demo-note"
-                      onClick={(event) => event.preventDefault()}
+                      aria-describedby={link.href === "#" ? "footer-demo-note" : undefined}
+                      onClick={link.href === "#" ? (event) => event.preventDefault() : undefined}
                       className="opacity-80 transition hover:opacity-100 hover:underline"
                     >
                       {link.label}
@@ -98,8 +98,8 @@ export default function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      aria-describedby="footer-demo-note"
-                      onClick={(event) => event.preventDefault()}
+                      aria-describedby={link.href === "#" ? "footer-demo-note" : undefined}
+                      onClick={link.href === "#" ? (event) => event.preventDefault() : undefined}
                       className="opacity-80 transition hover:opacity-100"
                     >
                       {link.label}
