@@ -39,6 +39,7 @@ Keep the folder in place so it continues to use the same Docker volumes.
 | `npm run commerce:expiry` | Measure a default hold and a one-minute expiry on a new MINI-194 draft. |
 | `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
 | `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
+| `npm run commerce:test` | Run the local regression suite including a COD purchase and cancellation. |
 | `npm run commerce:stop` | Stop this project and retain data. There is no reset command. |
 
 Open [WordPress admin](http://localhost:8898/wp-admin/) as `admin` using
@@ -55,6 +56,51 @@ No fulfilment, payment or analytics extensions are connected. This is an
 application-level restriction. Keep the fixture local and avoid adding
 external integrations. If startup fails, check Docker, available memory
 and port conflicts before rerunning setup. Never delete volumes to retry.
+
+### Reproduce the local regression suite
+
+Use a fresh checkout of **ministore-woocommerce** with a short lowercase
+folder name. Leave environment files, databases and credentials behind.
+Only one checkout can use port 8898 at a time. Stop the previous shop
+from its own directory with `npm run commerce:stop`. From the new root run
+
+```sh
+npm ci
+npx playwright install chromium
+npm run commerce:setup
+npm run commerce:seed
+npm run commerce:test
+```
+
+Setup includes the first seed. The second should report zero new catalogue
+records and reuse the trading fixtures. WordPress owns public copy, FAQs
+and business details. Woo owns products, stock, rates, coupons and orders.
+The seed adds one store editor and two public FAQs alongside the shop
+fixtures below. Use the default content and stock for tests. For a full
+gallery replay run `npm run commerce:photos` before testing. The default
+placeholder run needs no product CDN or payment account.
+
+The suite checks the running fixture, lint, server and component tests,
+Storybook interactions in Chromium, the Next production build and the
+home, basket and competing checkout journeys. Browser servers use temporary
+loopback ports. Stop concurrent Next builds and avoid purchases or editor
+changes during the run. The test leaves a cancelled COD order and captured
+mail. Stripe probes and sandbox transactions are separate commands.
+
+Inspect the printed `.data/woo-*/results.json` files for overflow and axe
+violations and the PNGs alongside them for visual review. When the original
+local `.data/baseline-SFylr1/` captures exist, matching filenames also
+report height changes and changed pixels in the shared area. Differences
+require review. Homepage controls and captures use `.data/home-managed/`.
+Automated checks cover selected states and cannot establish WCAG compliance.
+Keep the output private, especially SQLite files and captured mail.
+
+If a stage fails the suite stops there. Install the locked Chromium build
+with the command above for browser launch errors. For fixture mismatches
+check Woo Orders and MINI-83 size M before retrying. Cancel an interrupted
+test order through Woo admin if appropriate and verify one M is available.
+Reseeding preserves edits. To start clean, stop the shop and use a new
+checkout path with separate volumes. Never remove shared Docker data.
 
 ### Local catalogue
 
@@ -227,6 +273,40 @@ The [Phase 8 evidence](docs/woocommerce-progress.md) records the sandbox
 results and the remaining storefront work. For upgrades,
 back up the local WordPress directory including uploads and the database.
 Use the npm wrappers so configuration changes reuse installed versions.
+
+### WordPress content
+
+Run `npm run commerce:start` after upgrading an existing fixture. This mounts
+the pinned [SME Core copy](commerce/sme-core/) and the CLI's read-only
+homepage image source. The first seed imports five original photos into
+Media, resolves the [original selections](src/data/home.json) to Woo IDs
+and creates the local business profile, two FAQs and an Editor. Later seeds
+preserve published changes. Keep the content options and fixture markers.
+
+Sign in at [WordPress](http://localhost:8898/wp-admin/) as `store-editor`
+using the generated password in ignored `.data/commerce/editor-password`.
+
+- Open **Store homepage**. Choose JPEG, PNG or WebP images, edit labels and
+  select category destinations. Hero and View all can link to all products.
+  Select up to eight categories and ten products in order. Skip removes a
+  slot. Duplicate selections appear once. Publish and reload the storefront.
+- **Business details** and **FAQs** supply the footer Help links at `/help`.
+  Publish a question with an answer and display order. Only unprotected
+  published answers appear. Use fictional public details.
+- Refresh to read changes. Next fetches `/wp-json/ministore/v1/content`
+  without caching. Missing copy or images use the bundled originals.
+  Empty selections fall back to available Woo records. If the content
+  endpoint fails the homepage still needs the Woo catalogue. Next owns
+  public metadata, canonical URLs, sitemap and product JSON-LD.
+
+After loading photos and building, run `node tests/home.mjs` on the original
+fixture. It writes screenshots under `.data/home-managed/` and compares
+local references when present. Then optionally run
+`node tests/home.mjs --edit` with Docker access. It publishes a temporary
+tagline, repeats the seed and restores the original. Avoid concurrent edits.
+If interrupted, restore the tagline from `src/data/home.json` and check
+the homepage. `npm run commerce:verify` now also creates and removes three
+temporary FAQ visibility probes. See the [Phase 9 evidence](docs/woocommerce-progress.md).
 
 ## Original MiniStore
 

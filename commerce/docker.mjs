@@ -61,6 +61,7 @@ require.cache[generator].exports = config => {
       resolve("commerce/local.ini") + ":/usr/local/etc/php/conf.d/zz-ministore.ini:ro",
     ];
   }
+  cli.volumes.push(resolve("public") + ":/ministore-public:ro");
   cli.volumes.push(resolve("commerce/cli") + ":/ministore-cli:ro");
   return compose;
 };

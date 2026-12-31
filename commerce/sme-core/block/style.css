@@ -1,0 +1,5 @@
+.sme-business-fields { display: grid; gap: .7rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+.sme-business-fields dt { font-weight: 650; }
+.sme-business-fields dd { margin-inline-start: 0; white-space: pre-line; }
+.sme-contact-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; padding-inline-start: 0; }
+.sme-contact-links a { display: inline-block; padding-block: .35rem; overflow-wrap: anywhere; }

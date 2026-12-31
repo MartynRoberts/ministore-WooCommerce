@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".data/**",
+    "commerce/sme-core/**",
     "out/**",
     "build/**",
     "coverage/**",

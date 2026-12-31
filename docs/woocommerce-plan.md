@@ -2,7 +2,7 @@
 
 ## Start here for Codex
 
-Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **Phases 1 to 8 have local acceptance evidence. See [sandbox scope and limitations](woocommerce-progress.md). The customer storefront still uses COD. Phase 9 is next.** Do not clone again. Follow the scope requested in the new chat.
+Work in `C:\Users\marty\Desktop\dev\repos\ministore-woocommerce`. Read this file, README.md and any applicable AGENTS.md. Check Git status and preserve existing work. The local clone is complete. **All ten phases have local acceptance evidence. See [sandbox scope and limitations](woocommerce-progress.md). The customer storefront still uses COD. The delivery plan is complete. No further phase is scheduled.** Do not clone again. Follow the scope requested in the new chat.
 
 The source is sibling repo `ministore`, clean main at `8c3604a02ffc482ed405b7e6436dceb56bf4bf2d`. The clone initially matched that commit and has no remote. No local environment files, databases, dependencies or deployment links were copied. The inherited GitHub workflow deploys on pushes to main. Review it and the existing Chromatic script before connecting any remote or external service. Keep this work local. Do not use source project credentials, push, deploy or run publishing scripts.
 
@@ -83,15 +83,25 @@ The [sandbox results](woocommerce-progress.md) cover test-mode payments and call
 
 ### 9. Connect SME Core and WordPress-managed content
 
-- [ ] Mount a reviewed, pinned local copy of SME Core in the isolated fixture. Start with business details, then FAQs and editable homepage copy. Check existing REST visibility. Implement a narrow, versioned public adapter in this repo where necessary. Explicitly allowlist public fields and exclude drafts, private settings, recipients and customer data.
-- [ ] Map content into existing React components with runtime validation, missing-content fallbacks and cache invalidation. Keep product data in WooCommerce. Establish one public owner for metadata, canonical URLs and product schema.
+- [x] Mount a reviewed, pinned local copy of SME Core in the isolated fixture. Start with business details, then FAQs and editable homepage copy. Check existing REST visibility. Implement a narrow, versioned public adapter in this repo where necessary. Explicitly allowlist public fields and exclude drafts, private settings, recipients and customer data.
+- [x] Map content into existing React components with runtime validation, missing-content fallbacks and cache invalidation. Keep product data in WooCommerce. Establish one public owner for metadata, canonical URLs and product schema.
 
-**Pass when** a non-admin editor can update public content in WordPress and see it in Next.js without code changes, private fields remain inaccessible and missing optional content degrades gracefully.
+#### Homepage acceptance criteria
+
+- [x] Preserve the original MiniStore homepage's visual appearance, including section order, imagery, typography, spacing and promotional tile proportions.
+- [x] Import the original homepage content into WordPress on first setup. Verify that the initial copy, images, links and category and product selections match the original. Repeat imports must preserve editor changes.
+- [x] Make all meaningful homepage marketing content editable in WordPress without code changes. Include the hero image and tagline, button text and destination, section headings, popular category order, promotional tile images, titles and links, and featured product selection. Use WooCommerce records for categories and products.
+- [x] Preserve responsive layouts and interactions. Check desktop and mobile layouts, scrollers, touch and keyboard controls, and links to the same destinations as the original.
+- [x] Test missing or invalid content. Use a sensible default or omit the affected optional element without leaving broken images, empty links or unusable sections.
+- [x] Before demonstrating edits, capture paired screenshots of the original and WordPress-managed homepages at the Phase 1 widths of 1440, 390 and 320 CSS pixels. Match viewport heights, content and interaction states. Record the screenshot paths and explain any intentional differences in `docs/woocommerce-progress.md`.
+- [x] Demonstrate the editing workflow using a non-administrator WordPress account. Publish a visible change to the hero or a promotional tile, refresh the Next.js homepage and show that only the WordPress-managed version changes. Record before-and-after evidence and restore the baseline content.
+
+**Pass when** all seven homepage criteria are verified, a non-admin editor can update public content in WordPress and see it in Next.js without code changes, private fields remain inaccessible and missing optional content degrades gracefully.
 
 ### 10. Automate regression testing and document the reusable setup
 
-- [ ] Add tests with each phase. Consolidate adapter and component tests, local Storybook checks, Playwright purchase journeys, mobile and desktop screenshots, keyboard checks and axe scans. Compare against Phase 1 and investigate unexplained changes.
-- [ ] Provide commerce:test for deterministic local tests without external payment credentials. Keep Stripe sandbox checks separate. Document setup, ports, versions, fixture ownership, seed counts, reset safeguards, troubleshooting, checkout decisions and known limitations.
-- [ ] Verify a fresh clone can start, seed twice and complete a COD order. Record commands, actual results, screenshots or artifact paths and remaining gaps in docs/woocommerce-progress.md as work proceeds. Keep credentials and customer data out of evidence.
+- [x] Add tests with each phase. Consolidate adapter and component tests, local Storybook checks, Playwright purchase journeys, mobile and desktop screenshots, keyboard checks and axe scans. Compare against Phase 1 and investigate unexplained changes.
+- [x] Provide commerce:test for deterministic local tests without external payment credentials. Keep Stripe sandbox checks separate. Document setup, ports, versions, fixture ownership, seed counts, reset safeguards, troubleshooting, checkout decisions and known limitations.
+- [x] Verify a fresh clone can start, seed twice and complete a COD order. Record commands, actual results, screenshots or artifact paths and remaining gaps in docs/woocommerce-progress.md as work proceeds. Keep credentials and customer data out of evidence.
 
 **Pass when** a second developer can reproduce the local shop and purchase journey from the documentation. Production deployment, live payments and publication are outside this scope.

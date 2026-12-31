@@ -201,3 +201,29 @@ test('recommendations prioritise shared tags, then category, brand, availability
   ];
   assert.deepEqual(Array.from(recommendation.rankRecommendations(source, candidates), product => product.id), [4, 2, 3]);
 });
+
+const defaults = require('../src/data/home.json');
+const content = load('src/lib/content.ts', { '@/data/home.json': defaults, zod: require('zod') });
+test('content rejects bad fields and never supplies commerce records', () => {
+  const data = content.parseContent({
+    business: { name: 'Shop', email: 'javascript:bad', recipient: 'internal' },
+    faqs: [{ question: 'Delivery?', answer: 'By post', notes: 'secret' }, {}],
+    home: { hero: '/woo-media/../x.jpg', tagline: ' ', destination: '//evil', products: [2, 2, 999],
+      categories: ['removed'], tiles: [{ image: 'https://invalid', category: 'broken' }] },
+  });
+  const products = [{id: 1, category:'beauty'}, {id: 2, category:'beauty'}];
+  const result = content.homepage(data.home, products);
+  assert.equal(result.products.length, 1);
+  assert.equal(result.products[0], products[1]);
+  assert.equal(result.categories[0], 'beauty');
+  assert.equal(result.hero, defaults.hero);
+  assert.equal(result.tiles[0].image, defaults.tiles[0].image);
+  assert.equal(result.tiles[0].href, '/products');
+  assert.equal(result.destination, '/products');
+  assert.equal(result.tagline, defaults.tagline);
+  assert.equal(data.business.email, '');
+  assert.equal(data.business.recipient, undefined);
+  assert.equal(data.faqs.length, 1);
+  assert.equal(data.faqs[0].notes, undefined);
+  assert.equal(content.parseContent(null).home.hero, defaults.hero);
+});

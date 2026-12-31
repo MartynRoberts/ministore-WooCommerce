@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const categories = Array.from(new Set(products.map(product => product.category)));
   return [
     { url: baseUrl, changeFrequency: "weekly", priority: 1 },
+    { url: `${baseUrl}/help`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${baseUrl}/products`, changeFrequency: "daily", priority: 0.9 },
     ...categories.map(category => ({
       url: `${baseUrl}/products?category=${encodeURIComponent(category)}`,

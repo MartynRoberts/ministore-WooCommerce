@@ -1,0 +1,57 @@
+{
+  "tagline": "\"Like a real store, but not!\"",
+  "button": "Browse all products",
+  "destination": "",
+  "hero": "/home-hero.jpg",
+  "popular": "Popular categories",
+  "categoryButton": "Shop category",
+  "promotions": "Featured categories",
+  "shop": "Shop now",
+  "featured": "Top sellers",
+  "view": "View all",
+  "viewDestination": "",
+  "categories": [
+    "beauty",
+    "fragrances",
+    "furniture",
+    "groceries",
+    "kitchen-accessories",
+    "laptops",
+    "smartphones",
+    "womens-dresses"
+  ],
+  "products": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "tiles": [
+    {
+      "title": "Women’s dresses",
+      "category": "womens-dresses",
+      "image": "/categories-dresses.jpg"
+    },
+    {
+      "title": "Kitchen accessories",
+      "category": "kitchen-accessories",
+      "image": "/categories-kitchen-accessories.jpg"
+    },
+    {
+      "title": "Men’s watches",
+      "category": "mens-watches",
+      "image": "/categories-watches.jpg"
+    },
+    {
+      "title": "Men’s shirts",
+      "category": "mens-shirts",
+      "image": "/categories-shirts.jpg"
+    }
+  ]
+}

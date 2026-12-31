@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "sme-core/business",
+  "title": "Business information",
+  "description": "Show contact details, enquiry form, company details or a contact link.",
+  "category": "widgets",
+  "icon": "store",
+  "textdomain": "sme-core",
+  "attributes": {
+    "view": {
+      "type": "string",
+      "enum": [
+        "header",
+        "footer",
+        "details",
+        "cta",
+        "reservations",
+        "form",
+        "hours",
+        "live",
+        "today",
+        "mobile",
+        "branches"
+      ],
+      "default": "details"
+    },
+    "location": {
+      "type": "string",
+      "default": "main"
+    },
+    "service": {
+      "type": "string",
+      "default": "primary"
+    },
+    "actions": {
+      "type": "boolean",
+      "default": true
+    },
+    "actionId": {
+      "type": "string",
+      "default": "primary"
+    }
+  },
+  "supports": {
+    "html": false
+  },
+  "editorScript": "file:./editor.js",
+  "render": "file:./render.php",
+  "style": "file:./style.css"
+}

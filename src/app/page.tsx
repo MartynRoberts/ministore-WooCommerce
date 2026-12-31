@@ -1,3 +1,4 @@
+import { getContent, homepage } from "@/lib/content";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import ProductScroller from "@/features/products/components/ProductScroller";
@@ -14,26 +15,12 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const products = await api.getProducts();
-
-  const categories = Array.from(
-    new Set(products.map((product) => product.category)),
-  ).sort();
-  const preferredCategories = [
-    "beauty",
-    "fragrances",
-    "furniture",
-    "groceries",
-    "kitchen-accessories",
-    "laptops",
-    "smartphones",
-    "womens-dresses",
-  ];
-  const popularSlugs = [
-    ...preferredCategories.filter((category) => categories.includes(category)),
-    ...categories.filter((category) => !preferredCategories.includes(category)),
-  ].slice(0, 8);
-  const popularCategories = popularSlugs.map((slug) => {
+  const [products, content] = await Promise.all([
+    api.getProducts(),
+    getContent(),
+  ]);
+  const home = homepage(content.home, products);
+  const popularCategories = home.categories.map((slug) => {
     const categoryProduct = products.find(
       (product) => product.category === slug,
     )!;
@@ -46,8 +33,6 @@ export default async function HomePage() {
     };
   });
 
-  const topSellers = products.slice(0, 10);
-
   return (
     <div className="pb-16">
       <section
@@ -55,7 +40,7 @@ export default async function HomePage() {
         className="relative mb-8 min-h-[clamp(28rem,65vh,50rem)] overflow-hidden [clip-path:inset(0)]"
       >
         <Image
-          src="/home-hero.jpg"
+          src={home.hero}
           alt=""
           width={1920}
           height={1080}
@@ -72,27 +57,34 @@ export default async function HomePage() {
             <span className="sr-only">Mini Store</span>
             <BrandLogo size="hero" />
           </h1>
-          <p className="mt-6 text-lg">
-            &quot;Like a real store, but not!&quot;
-          </p>
+          <p className="mt-6 text-lg">{home.tagline}</p>
           <Link
-            href="/products"
+            href={home.destination}
             data-umami-event="hero_shop_select"
             className={buttonStyles({ size: "lg", className: "mt-6" })}
           >
-            Browse all products
+            {home.button}
           </Link>
         </div>
       </section>
 
       <div className="mx-auto w-full max-w-content px-4">
-        <CategoryScroller categories={popularCategories} />
-        <CategoryContentSpots />
+        <CategoryScroller
+          categories={popularCategories}
+          title={home.popular}
+          button={home.categoryButton}
+        />
+        <CategoryContentSpots
+          spots={home.tiles}
+          title={home.promotions}
+          button={home.shop}
+        />
 
         <ProductScroller
-          title="Top sellers"
-          products={topSellers}
-          viewAllHref="/products"
+          title={home.featured}
+          products={home.products}
+          viewAllHref={home.viewDestination}
+          viewAllLabel={home.view}
         />
       </div>
     </div>

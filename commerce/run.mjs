@@ -90,7 +90,19 @@ if (action === "stop") {
   if (!photos) {
     const fixtures = JSON.parse(php("trading", action === "verify" ? "verify" : "seed", true));
     console.log("Local trading fixture IDs", fixtures);
+    if (action !== "verify") {
+      const editor = resolve(state, "editor-password");
+      if (!existsSync(editor)) {
+        writeFileSync(editor, randomBytes(24).toString("hex"), { flag: "wx", mode: 0o600 });
+      }
+      php("content", JSON.stringify({
+        password: readFileSync(editor, "utf8").trim(),
+        home: JSON.parse(readFileSync("src/data/home.json", "utf8")),
+        ids: Object.fromEntries(report.products.map(p => [p.source, p.id])),
+      }));
+    }
     if (action === "verify") {
+      php("check-content");
       const { verify } = await import("./verify.mjs");
       await verify(readFileSync(credentials, "utf8").trim(), report, fixtures);
     }

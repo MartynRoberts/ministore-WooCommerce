@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { request } from "playwright";
+import { audit } from "./audit.mjs";
 
 const woo = "http://127.0.0.1:8898";
 const email = "checkout@example.invalid";
@@ -99,7 +100,7 @@ export async function purchaseJourney(browser, baseURL, output) {
       await winner.setViewportSize({ width, height: 900 });
       const overflow = await winner.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.equal(overflow, 0);
-      results.push({ file: width + "-confirmation.png", overflow });
+      results.push({ file: width + "-confirmation.png", overflow, violations: await audit(winner) });
       await winner.screenshot({ path: output + "/" + width + "-confirmation.png", fullPage: true,
         maskColor: "#cbd5e1", mask: [main.locator("address"), main.getByText(/^Thanks,/)] });
     }
@@ -112,7 +113,7 @@ export async function purchaseJourney(browser, baseURL, output) {
       await winner.setViewportSize({ width, height: 900 });
       const overflow = await winner.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       const file = width + "-history.png";
-      results.push({ file, overflow });
+      results.push({ file, overflow, violations: await audit(winner) });
       await winner.screenshot({ path: output + "/" + file, fullPage: true });
     }
     return results;

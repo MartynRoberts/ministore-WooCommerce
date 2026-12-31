@@ -5,6 +5,9 @@ import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright";
 import next from "next";
+import { audit } from "./audit.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 import snapshot from "../src/data/products.json" with { type: "json" };
 
 await mkdir(".data", { recursive: true });
@@ -95,13 +98,18 @@ async function journey(browser, width) {
       mask, maskColor: "#cbd5e1", path: output + "/" + file,
       fullPage: name !== "drawer", animations: "disabled",
     });
-    results.push({ file, overflow });
+    results.push({ file, overflow, violations: await audit(page) });
     console.log(file, overflow);
   }
 
 
   await visit("/");
   await capture("home", page.getByRole("searchbox"));
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").getAttribute("href"), "#main-content");
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/#main-content");
+  await visit("/");
   await page.getByRole("searchbox").fill("mascara");
   await capture("suggestions", page.locator('#product-suggestions a[href="/products/1"]'));
   await visit("/products?category=beauty&sort=low-high");
@@ -116,10 +124,16 @@ async function journey(browser, width) {
   await visit("/products/83");
   assert(await button("Add to basket").isDisabled());
   assert(await button("S").isDisabled());
-  const second = button("View image 2 of 4");
-  await second.click();
-  assert.equal(await second.getAttribute("aria-pressed"), "true");
-  await button("View image 1 of 4").click();
+  const { media } = JSON.parse(readFileSync(".data/commerce/catalogue.json"));
+  if (media.photos) {
+    const second = button("View image 2 of 4");
+    await second.click();
+    assert.equal(await second.getAttribute("aria-pressed"), "true");
+    await button("View image 1 of 4").click();
+  } else {
+    assert.equal(media.placeholders, 194);
+    console.log("Placeholder catalogue, no multi-image gallery");
+  }
   await button("M").click();
   await capture("clothing", button("M"));
   await button("Add to basket").click();
@@ -242,7 +256,28 @@ try {
   await page.close();
   assert.equal(dummyRequests, 0);
   assert(results.every(result => result.overflow === 0));
+  // Phase 1 used stub images and simulated orders. Report differences for
+  // review without treating those intentional changes as pixel failures.
+  for (const result of results) {
+    const reference = ".data/baseline-SFylr1/" + result.file;
+    if (!existsSync(reference)) continue;
+    const [before, after] = await Promise.all(
+      [reference, output + "/" + result.file].map(path =>
+        sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true })),
+    );
+    assert.equal(before.info.width, after.info.width);
+    let changed = 0;
+    const length = Math.min(before.data.length, after.data.length);
+    for (let i = 0; i < length; i += 3) {
+      if (before.data.readUIntBE(i, 3) !== after.data.readUIntBE(i, 3)) changed++;
+    }
+    result.phase1 = {
+      heightDelta: after.info.height - before.info.height,
+      changedPixelsInOverlap: changed,
+    };
+  }
   await writeFile(output + "/results.json", JSON.stringify({ freshReads, dummyRequests, products: items.length, recovered: true, results }, null, 2));
+  assert.deepEqual(results.filter(result => result.violations.length), []);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

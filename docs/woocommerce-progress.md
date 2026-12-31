@@ -465,8 +465,144 @@ The existing MiniStore ownership and review checks still permit only
 COD. Integrating Stripe into that path needs its own review, retry,
 session and order-history tests. No storefront card UI was added.
 
-## Next up
+## Phase 9 completed on 31 December 2026
 
-Phase 9 can proceed with a pinned local SME Core copy, editor-managed
-business details, FAQs and homepage content. Check public field
-restrictions, fallback behaviour and metadata ownership in Next.js.
+### Content ownership and visibility
+
+Exported the 45 tracked files of `plugins/sme-core` from the read-only
+starter at `6c68e1ac97ff23f1aa7eb98caf987b37f05b2da2612a19206982a12266e86857`
+(tree `c71eb435223e86884277365097630d40e63ddee5e9ce2463d0374c6c14f10dd2`)
+and included its GPL licence. The local wp-env mount loads 0.2.0-dev.
+Reviewed business storage and capabilities, module registration and
+shared FAQ eligibility. Business data lives in options. The shared FAQ
+type is non-public with REST-hidden metadata. Only FAQs were enabled.
+No shared database, live plugin path or original repo edits were used.
+
+The GET adapter at `/wp-json/ministore/v1/content` exposes business name,
+summary, public phone/email, eligible question/answer pairs and the
+homepage display fields. It uses SME Core's shared projection, resolves
+attachments to local paths and maps Woo IDs to category slugs and stable
+product IDs. Next validates the response, reads it without caching and
+joins selections to the visible catalogue. Pricing and availability remain
+in Woo. Next owns page metadata, canonical URLs, sitemap and product
+JSON-LD. The local WordPress site discourages indexing, removes the core
+canonical tag and suppresses Woo product markup. Footer Help links now
+lead to the public details and FAQs on `/help`. Other demo links are unchanged.
+
+### Local checks
+
+| Command | Observed result |
+| --- | --- |
+| `npm run commerce:start`, `npm run commerce:seed` | Mounted SME Core and imported the original hero, four tile images, labels, eight ordered categories and ten featured products. Two FAQs, synthetic business details and one Editor. Repeated seed preserved edits and created zero new products. |
+| `npm run commerce:verify` | Passed. Anonymous settings, Woo customers and orders returned 401. Core FAQ collection returned 404. Temporary draft, private and password-protected FAQs and injected extra option fields left the public response unchanged. Probes removed. Catalogue, stock, 474 photos, admin, captured mail, shipping and coupon checks passed. |
+| `npm run lint`, `npm run test:ci`, `npm run build` | Passed. 48 server and 31 component tests, TypeScript and production build. Adapter tests cover invalid paths, blank text, invalid destinations, missing categories, duplicate and unknown product IDs, malformed FAQs and private fields. |
+| `node tests/home.mjs` | Chromium decoded all images at each width. No document overflow. All 24 main links and text matched the pre-change capture. Enter advanced and Space reversed both scrollers. Touch swipes advanced both at 390 and 320. Help rendered the public email and two answers. |
+| `node tests/home.mjs --edit` | Editor denied General Settings (403). All five photo files matched the originals byte for byte. All default labels, links, ordered categories and product selections matched the source fixture. Published a tagline, checked the page and repeated the seed while changed. Restored through WordPress and compared the whole public response. |
+
+The initial FAQ seed omitted the empty category key required by SME
+Core. The first projection returned no answers. Corrected the seed and
+repaired the two local records with category Help. That optional grouping
+is excluded from the adapter. A fresh seed uses an empty category.
+
+### Paired evidence captured before publishing edits
+
+Full-page PNGs at scroll position zero, fresh sessions, empty basket,
+en-GB, reduced motion and loaded fonts and images. Files are local and
+ignored. The Phase 1 originals used image stubs. The second reference
+captures the original hard-coded homepage in this clone with the same
+Woo data immediately before integration.
+
+| Viewport | Phase 1 original | Pre-change Woo | WordPress managed | Changed RGB pixels vs Woo |
+| --- | --- | --- | --- | --- |
+| 1440×900 | `.data/baseline-SFylr1/1440-home.png` | `.data/home-before/1440.png` | `.data/home-managed/1440.png` | 0 |
+| 390×844 | `.data/baseline-SFylr1/390-home.png` | `.data/home-before/390.png` | `.data/home-managed/390.png` | 0 |
+| 320×844 | `.data/baseline-SFylr1/320-home.png` | `.data/home-before/320.png` | `.data/home-managed/320.png` | 0 |
+
+Against Phase 1 the respective counts were 391,026, 85,988 and 59,466.
+Differences were confined to category and product imagery from the earlier
+local photo import and the visible MINI-4 £9.99 sale price on desktop.
+Section order, hero, type, spacing and tile proportions were preserved.
+Adjacent width JSON files record text, links and overflow.
+
+At 1440×900 compare `.data/home-managed/1440.png` with
+`.data/home-managed/edited.png` after publishing “Discover the collection”
+as store-editor. While that edit was live, blocking only the content
+request rendered the bundled original in `.data/home-managed/original-control.png`.
+The control and `.data/home-managed/restored.png` both matched the
+pre-change PNG byte for byte. This control used the clone's original
+defaults. The original MiniStore repository was never started or edited.
+The local comparison images are optional on a fresh checkout.
+
+## Phase 10 local regression checks on 31 December 2026
+
+Used Windows, Node 24.24.0 and npm 11.21.3. Created a fresh local
+`git clone --no-hardlinks . ../mini-phase10` from this migration checkout,
+removed its local remote and overlaid the pending source changes including
+Phase 9. The first install preceded the explicit axe dependency declaration.
+The lockfile already included axe-core 4.11.1 via Storybook. No local
+credentials, uploads, databases, dependency folders or environment files
+were copied. Playwright Chromium was already installed on this machine.
+See the [reproduction steps](../README.md#reproduce-the-local-regression-suite).
+
+| Command | Fresh checkout result |
+| --- | --- |
+| `npm ci --no-audit --no-fund` | Installed 1,216 packages. npm reported deprecations and install script warnings. |
+| `npm run commerce:stop` in the existing Woo checkout, then `npm run commerce:setup` in the new one | Project `wp-env-mini-phase10-fc5e3b8c` on 8898 initialised the UK shop. 194 products, 60 variations, 254 new records, 194 placeholders. |
+| `npm run commerce:seed` | Existing shop preserved. Zero new catalogue records. Same three hidden product IDs, three coupon IDs, two customer IDs and four historical order IDs. |
+| `npm run commerce:test` | Exit 0. Verified WordPress 7.2, Woo 11.4.2, PHP 8.3.38, admin, content visibility, mail capture, rates and coupons. Lint, 48 Node tests, 31 Jest tests, 9 Chromium Storybook tests and the production build passed. Vite warned about config loading. |
+
+Fresh checkout evidence is relative to `../mini-phase10/`. See
+`.data/regression.log`, `.data/home-managed/`, `.data/woo-SDycf0/` for
+28 browsing states and `.data/woo-JVlpFG/` for six order states. Both
+journey directories include PNGs, outage evidence and `results.json`.
+All 34 states at 1440, 390 and 320 had zero overflow and zero axe-core
+4.11.1 violations under the WCAG 2 A/AA, 2.1 A/AA and 2.2 AA tags.
+Keyboard skip link, Enter and Space scroller controls, mobile swipes,
+session isolation, invalid cart recovery and retry after the deliberately
+logged Woo offline error passed. No DummyJSON calls. Home references
+were absent as expected. The placeholder run skipped the four-photo gallery.
+
+Two browser sessions competed for the last M. Only order #285 succeeded.
+Woo admin and captured mail matched £33.49 due on delivery. Woo reported
+a 60-minute stock hold and rejected the replay with HTTP 409. Recovery
+after the dropped response, empty winner basket, denial of access and
+cancellation by the other session, and cancellation by the owner passed.
+Stock went from one to zero and back to one. No Stripe credentials,
+external payment calls or real customer details were required.
+
+### Photo replay and visual review
+
+Stopped the fresh shop with `npm run commerce:stop` and retained its
+isolated volumes. Ran `npm run commerce:start` in the migration checkout.
+All 474 photos and existing trading IDs remained. Against the existing
+Phase 9 build, `node tests/baseline.mjs` and
+`node tests/baseline.mjs --purchase` exited 0, including gallery changes,
+34 clean axe scans, zero overflow and cancellation of COD order #787
+after the same 409 replay. See `.data/woo-0nmbDq/` and `.data/woo-tOpthQ/`
+respectively, including each directory's `results.json`.
+
+Compared all 33 matching screenshots with `.data/baseline-SFylr1/`.
+The extra desktop coupon state has no Phase 1 counterpart. The reports
+count changed RGB pixels in the shared area and record height deltas.
+Photos replace stubs, the sale changes beauty ordering and the inventory
+and SKU details add 130 px to both mobile product pages. Checkout lost
+126, 150 and 174 px respectively at 1440, 390 and 320 as COD replaced
+the simulated payment choices and reservation copy. Confirmation and
+history now show Woo references, processing status, payment due, order
+progress and variation details. The order replay uses 900 px viewport
+height even on mobile, affecting short history pages.
+
+Cross-checked against Phase 7 runs `.data/woo-kBroxg/` and
+`.data/woo-P6Cd8H/`. 27 of 28 browsing images matched exactly. Only
+11 pixels along the 320 suggestion panel edge changed (rows 314–318).
+Order numbers and times varied. The earlier 390 confirmation and history
+had 184 and 53 extra blank pixels below the footer and the old confirmation
+mask was offset after resizing. Both new runs had matching confirmation
+dimensions and mask areas at each width. No storefront or CSS changes
+were needed.
+
+All ten phases now have local evidence. Visual review still requires
+the ignored references. Automated accessibility scans cover Chromium
+and selected states only. The customer checkout remains COD. Stripe
+uses the separate sandbox workflow described in Phase 8. No further
+phase, deployment or live payment work is scheduled.
