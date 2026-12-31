@@ -34,6 +34,7 @@ export async function trading(ids, placeOrder = false) {
       assert.equal(body.totals.total_price, total);
       assert.equal(body.totals.total_tax, "0");
       assert(body.payment_methods.includes("cod"));
+      assert(!body.payment_methods.some(id => id.startsWith("stripe")), "Stripe must stay offline");
       return rates;
     }
     await post("cart/update-customer", customer);

@@ -34,6 +34,7 @@ Keep the folder in place so it continues to use the same Docker volumes.
 | `npm run commerce:start` | Start or resume the same fixture, including first-run setup if needed. |
 | `npm run commerce:seed` | Initialise defaults, catalogue and trading fixtures. Existing records keep admin edits. |
 | `npm run commerce:control` | Place one new local guest COD order per run. Check the order and captured mail. |
+| `npm run commerce:stripe` | Check the offline Stripe adapter and loopback webhook with an inert event. |
 | `npm run commerce:expiry` | Measure a default hold and a one-minute expiry on a new MINI-194 draft. |
 | `npm run commerce:photos` | Copy the MiniStore photos into the local shop after setup. Requires CDN access on first run. |
 | `npm run commerce:verify` | Check settings, isolation, mail, catalogue, Store API and authenticated admin against the seeded baseline. Appends a synthetic mail probe. |
@@ -175,6 +176,24 @@ replay and commerce:verify because they expect the original stock.
 Run the expiry probe separately as well. It creates a temporary draft
 for normal Woo cleanup and lowers available MINI-194 by one for a minute.
 It changes no global stock settings.
+
+### Offline Stripe compatibility checks
+
+Run `npm run commerce:start` to install WooCommerce Stripe Gateway 11.3.0,
+then `npm run commerce:stripe` and `npm run commerce:verify` separately.
+The [offline settings](commerce/mu-plugins/stripe.php) force test mode,
+ignore saved gateway credentials and keep card payments disabled.
+Leave the network blocks in place. Do not enter keys in WordPress.
+The probe checks a verification URL for an unsaved order, sends a
+modified event, a signed event and a replay to loopback, and updates
+the extension's webhook diagnostics. Its local signing secret expires
+after one minute. A mail probe stays in the local capture file.
+No Stripe service is contacted. COD remains available.
+
+The [Phase 8 evidence](docs/woocommerce-progress.md) lists the sandbox
+checks still required before choosing a card checkout. For upgrades,
+back up the local WordPress directory including uploads and the database.
+Use the npm wrappers so configuration changes reuse installed versions.
 
 ## Original MiniStore
 

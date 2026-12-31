@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve, dirname } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,6 +19,30 @@ if (process.platform === "win32") {
 // Adapt the pinned wp-env generator before it writes any Compose files.
 const require = createRequire(import.meta.url);
 const runtime = resolve(dirname(require.resolve("@wordpress/env/package.json")), "lib/runtime/docker");
+// wp-env re-extracts every ZIP on config changes, deleting the bind-mounted
+// WordPress uploads with the old core. Reuse our already installed pins.
+const downloads = require(resolve(runtime, "../../download-sources.js"));
+const download = downloads.downloadSource;
+downloads.downloadSource = async (source, options) => {
+  const entry = {
+    "https://wordpress.org/wordpress-7.2.zip": ["wp-includes/version.php", "$wp_version = '7.2';"],
+    "https://downloads.wordpress.org/plugin/woocommerce.11.4.2.zip": ["woocommerce.php", "* Version: 11.4.2"],
+    "https://downloads.wordpress.org/plugin/woocommerce-gateway-stripe.11.3.0.zip": ["woocommerce-gateway-stripe.php", "* Version: 11.3.0"],
+  }[source.url];
+  if (entry && existsSync(resolve(source.path, entry[0]))) {
+    const installed = await readFile(resolve(source.path, entry[0]), "utf8");
+    if (!installed.split(/\r?\n/).some(line => line.trim() === entry[1])) {
+      throw Error("Unexpected installed version. Check " + entry[0]);
+    }
+    options.onProgress(1);
+    return;
+  }
+  if (existsSync(resolve(source.path, "wp-content/uploads"))) {
+    throw Error("Refusing to replace installed WordPress uploads.");
+  }
+  return download(source, options);
+};
+
 const generator = require.resolve(resolve(runtime, "build-docker-compose-config.js"));
 const generate = require(generator);
 require.cache[generator].exports = config => {

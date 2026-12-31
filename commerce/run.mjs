@@ -35,6 +35,10 @@ mkdirSync(resolve(state, "mail"), { recursive: true });
 const credentials = resolve(state, "admin-password");
 if (action === "stop") {
   wpEnv("stop");
+} else if (action === "stripe") {
+  php("verify");
+  const { probe } = await import("./stripe.mjs");
+  await probe(JSON.parse(php("stripe", undefined, true)));
 } else if (action === "expiry") {
   php("verify");
   php("expiry");

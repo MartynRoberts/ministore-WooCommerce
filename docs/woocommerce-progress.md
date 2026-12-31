@@ -385,10 +385,71 @@ on the original guest cookie. After an unresolved outage check order
 history and Woo admin before starting another basket. Keep the ignored
 SQLite files, credentials and mail private.
 
+## Phase 8 started on 31 December 2026 with sandbox access blocked
+
+No dedicated test account configuration, gateway settings, Stripe CLI
+login or authorised forwarding session was available. No card UI or
+native checkout handover has been selected. COD and the React storefront
+remain unchanged. No payment or refund was submitted.
+
+### Local results
+
+- `npm run commerce:start` installed the [official extension](https://wordpress.org/plugins/woocommerce-gateway-stripe/)
+  11.3.0 alongside Woo 11.4.2, WordPress 7.2 and PHP 8.3.38.
+  The extension header lists Woo testing through 11.3. Keep testing
+  this combination. The importer found 194 products and created none.
+- On the first run wp-env replaced the mounted WordPress files during
+  the config change and Windows blocked the final rename. Stopped only
+  this project's CLI and web services and restarted with the existing
+  database. Restored all 474 originals by attachment URL hash from
+  the local cache and the placeholder from Woo. All 475 matched their
+  sources byte for byte. WordPress regenerated the sizes, with zero
+  missing paths against the previous metadata. The wrapper now checks
+  installed version headers before reusing the three pinned packages
+  and refuses to replace a core directory containing uploads. Directly
+  exercised all three reuse paths. Local WordPress sessions may need
+  a fresh login after core recovery.
+- `npm run commerce:stripe` passed with test mode forced and the gateway
+  disabled. The extension registered both the inbound webhook and
+  verification handlers. Its Blocks adapter produced a local
+  `wc_stripe_verify_intent` URL with a valid nonce, matching synthetic
+  intent ID and checkout return URL for an unsaved order. The Store
+  API payment result can require further customer action. Never treat
+  its success flag or the browser return as proof of payment.
+- The loopback endpoint `/?wc-api=wc_stripe` returned 204 on a changed
+  body, 200 on the locally signed inert event and 200 on replay.
+  A 204 here signals failed validation. These responses establish local
+  routing and signature handling only. They give no evidence of Stripe
+  delivery or duplicate payment processing.
+- `npm run commerce:verify` passed for 194 products, 60 variations,
+  474 images, empty GBP cart, admin access, customer and historical
+  order fixtures, mail capture, outbound blocks, delivery thresholds,
+  tax and coupons. COD remained available without Stripe in the cart.
+  `node node_modules/eslint/bin/eslint.js commerce/*.mjs` passed.
+  No React or style files changed.
+
+### Remaining acceptance work
+
+Use a dedicated [Stripe test account](https://woocommerce.com/document/stripe/customer-experience/testing/)
+and a separate opt-in configuration for test keys and signed local
+forwarding. The offline fixture ignores saved keys and blocks outbound
+HTTP. Keep live keys, raw card details and credentials out of MiniStore,
+logs and evidence. Verify provider-hosted fields, Store API submission,
+authentication and return in the original guest session, plus genuine
+webhook delivery before choosing the UI. If native checkout is needed,
+compare the same guest basket, variations, coupons, selected rate and
+total before redirect and verify the branded return journey.
+
+| Sandbox scenario | Evidence still required |
+| --- | --- |
+| Approval and repeated delivery | Match GBP amount and Woo paid status to Stripe. Replay the event and check for one order and one stock reduction. |
+| Decline and retry | Check the failure message, unpaid status and reservation. Retry without a duplicate charge or stock change. |
+| Authentication and pending | Test challenge completion and abandonment. Check Woo before and after delayed delivery, including stock holds and release. |
+| Test refund | Match the refund amount and status on both sides. Record the restock choice and verify the resulting quantity after replay. |
+
 ## Next up
 
-Phase 8 evaluates the official Stripe extension in test mode. Verify
-headless support, hosted card fields, authentication redirects and
-webhooks before choosing the UI. Keep COD and test approval, decline,
-retry, pending payments, duplicate events and a refund. Record missing
-test credentials as a blocker for gateway checks.
+Resume Phase 8 with sandbox access. Phase 9 can proceed independently
+with a pinned local SME Core copy, editor-managed business details, FAQs
+and homepage content. Check public field restrictions, cache refresh,
+fallbacks and metadata ownership in Next.js.
