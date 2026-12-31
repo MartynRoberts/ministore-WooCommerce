@@ -40,7 +40,7 @@ export default async function OrderPage({
   const status = order.status;
   const isCancelled = status === "cancelled";
   const stopped = isCancelled || status === "failed" || status === "refunded";
-  const isPending = status === "pending" || status === "on-hold";
+  const isPending = (order.method === "stripe" && !order.paid && !stopped) || status === "pending" || status === "on-hold";
   const heading = isCancelled
     ? "Order cancelled"
     : isPending
@@ -49,14 +49,14 @@ export default async function OrderPage({
 
   return (
     <PageContainer>
-      <OrderAnalytics
+      {(order.method === "cod" || order.paid) && <OrderAnalytics
         orderId={order.id}
         total={order.quote.total / 100}
         currency={order.quote.currency}
         itemCount={order.quote.lines.reduce((sum, line) => sum + line.quantity, 0)}
         deliveryMethod={order.quote.deliveryMethod}
-        paymentStatus={"cod-" + status}
-      />
+        paymentStatus={order.method + "-" + status}
+      />}
       <section
         className={`mb-8 rounded-lg border p-5 sm:p-6 ${stopped ? "border-danger bg-surface" : isPending ? "border-warning bg-surface-muted" : "border-success bg-surface"}`}
       >
@@ -136,10 +136,12 @@ export default async function OrderPage({
                   {statusNames[status]}
                 </h2>
                 <p className="mt-1 text-sm text-text-muted">
-                  {status === "processing" || isPending ? "Payment due on delivery (cash)" : "Cash on delivery"}
+                  {order.method === "stripe"
+                    ? "Stripe test card - " + (status === "refunded" ? "Refunded" : order.paid ? "Paid" : isPending ? "Payment unconfirmed" : "Unpaid")
+                    : status === "processing" || isPending ? "Payment due on delivery (cash)" : "Cash on delivery"}
                 </p>
               </div>
-              {(status === "pending" || status === "processing") && <OrderControls id={order.id} />}
+              {order.method === "cod" && (status === "pending" || status === "processing") && <OrderControls id={order.id} />}
             </div>
           </Card>
 

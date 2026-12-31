@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: MiniStore local guest COD orders
+ * Plugin Name: MiniStore local guest orders
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -31,12 +31,24 @@ function ministore_lock( $owner ) {
     return '1' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $owner ) );
 }
 
+function ministore_card_retry( $order, $request ) {
+    return defined( 'MINISTORE_SANDBOX' ) && 'stripe' === $request['payment_method']
+        && 'stripe' === $order->get_payment_method() && $order->has_status( 'failed' )
+        && ! $order->get_date_paid() && ! $order->get_transaction_id()
+        && $order->get_meta( '_mini_owner' ) === ministore_owner( $request )
+        && $order->get_meta( '_mini_attempt' ) === $request->get_header( 'x_mini_attempt' );
+}
+
 add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) {
     $owner = ministore_owner( $request );
     if ( ! $owner || '/wc/store/v1/checkout' !== $request->get_route() || 'POST' !== $request->get_method() ) {
         return $result;
     }
-    if ( ! ministore_lock( $owner ) || ministore_orders( $owner, $request->get_header( 'x_mini_attempt' ) ) ) {
+    if ( ! ministore_lock( $owner ) ) {
+        return new WP_Error( 'mini_busy', 'Check your order history.', array( 'status' => 409 ) );
+    }
+    $existing = ministore_orders( $owner, $request->get_header( 'x_mini_attempt' ) )[0] ?? null;
+    if ( $existing && ! ministore_card_retry( $existing, $request ) ) {
         return new WP_Error( 'mini_retry', 'Check your order history.', array( 'status' => 409 ) );
     }
     return $result;
@@ -54,7 +66,11 @@ add_action( 'woocommerce_store_api_checkout_update_order_from_request', static f
     }
     $review = array( $lines, strtolower( $order->get_shipping_method() ), (int) wc_add_number_precision( $order->get_shipping_total() ),
         array_values( $order->get_coupon_codes() ), (int) wc_add_number_precision( $order->get_total() ) );
-    if ( ! wp_is_uuid( $attempt ) || 'cod' !== $request['payment_method'] || $order->get_customer_id()
+    $card = defined( 'MINISTORE_SANDBOX' ) && 'stripe' === $request['payment_method'];
+    $existing = ministore_orders( $owner, $attempt )[0] ?? null;
+    if ( ! wp_is_uuid( $attempt ) || ( ! $card && 'cod' !== $request['payment_method'] ) || $order->get_customer_id()
+        || ( $existing && ( $existing->get_id() !== $order->get_id() || ! ministore_card_retry( $existing, $request ) ) )
+        || ( $order->get_meta( '_mini_owner' ) && $order->get_meta( '_mini_owner' ) !== $owner )
         || hash( 'sha256', wp_json_encode( $review ) ) !== $request->get_header( 'x_mini_review' ) ) {
         throw new RouteException( 'mini_changed', 'Review your basket again.', 409 );
     }
@@ -86,6 +102,7 @@ function ministore_order_data( $order ) {
     }
     return array(
         'id' => (string) $order->get_id(), 'attempt' => $order->get_meta( '_mini_attempt' ),
+        'method' => $order->get_payment_method(), 'paid' => $order->is_paid() && (bool) $order->get_date_paid(),
         'createdAt' => gmdate( 'c', $order->get_date_created()->getTimestamp() ),
         'status' => $order->get_status(), 'events' => $order->get_meta( '_mini_events' ) ?: array(),
         'customer' => array(
@@ -120,11 +137,11 @@ add_action( 'rest_api_init', static function () {
             $orders = array();
             foreach ( ministore_orders( $owner ) as $order ) {
                 // Check ownership independently of query support in the active data store.
-                if ( $owner !== $order->get_meta( '_mini_owner' ) || $order->get_customer_id() || 'cod' !== $order->get_payment_method() ) {
+                if ( $owner !== $order->get_meta( '_mini_owner' ) || $order->get_customer_id() || ! in_array( $order->get_payment_method(), array( 'cod', 'stripe' ), true ) ) {
                     continue;
                 }
                 if ( $cancel ) {
-                    if ( (string) $order->get_id() !== $cancel || ! $order->has_status( array( 'processing', 'pending' ) )
+                    if ( 'cod' !== $order->get_payment_method() || (string) $order->get_id() !== $cancel || ! $order->has_status( array( 'processing', 'pending' ) )
                         || $order->get_transaction_id() || $order->get_date_paid() ) {
                         continue;
                     }

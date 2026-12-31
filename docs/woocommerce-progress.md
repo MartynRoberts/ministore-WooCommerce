@@ -606,3 +606,25 @@ the ignored references. Automated accessibility scans cover Chromium
 and selected states only. The customer checkout remains COD. Stripe
 uses the separate sandbox workflow described in Phase 8. No further
 phase, deployment or live payment work is scheduled.
+
+## Customer Stripe sandbox checkout on 31 December 2026
+
+The [opt-in storefront](../README.md#stripe-test-cards-at-checkout) now
+runs the built Next app against the local Woo shop for 15 minutes.
+Normal startup still offers COD alone. The runner passes a short-lived
+gateway capability to Next and forwards signed test events to Woo.
+The browser uses Stripe Elements. The order page reads payment state
+from the session-owned Woo order.
+
+The Chromium storefront-test run on order #792 used product 1 and a
+GBP 13.49 total. A declined test card left the basket available for
+retry. The 3D Secure retry paid the same order. An unrelated session
+received a 404. The original basket was empty and the order page showed
+the refund after Stripe delivered the event.
+
+Earlier runs left failed order #788 and cancelled challenge #789.
+Order #790 was paid and refunded during investigation of the stale
+Cart-Token after authentication. MiniStore now detaches the submitted
+cart while retaining the attempt for reconciliation. The two refunds
+did not restock product 1. Interrupted authentication can still leave
+a pending order and stock hold. Check Woo and Stripe before retrying.

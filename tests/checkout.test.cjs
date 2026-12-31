@@ -56,7 +56,7 @@ test('Woo checkout requires review on price, quantity and availability changes',
   submission.set('review', basket.basketReviewKey(quote));
   let current = quote;
   const { beginCheckout } = load('src/features/checkout/actions/checkout.ts', {
-    '../purchase': {}, '../utils/checkout': checkout,
+    '../purchase': {}, '@/features/orders/woo-orders': {}, '../utils/checkout': checkout,
     'next/cache': { revalidatePath() {} },
     'next/navigation': { redirect: path => { throw new Error('REDIRECT:' + path); } },
     '@/features/shop/actions/shop': { getShopSession: async () => ({ basket: current }) },
@@ -407,4 +407,75 @@ test('COD checks customer, eligibility and live totals, then reconciles a lost r
   assert.equal((await purchase('alice', data)).id, '123');
   assert.equal((await purchase('alice', data)).id, '123');
   assert.equal(submissions, 1);
+});
+
+test('sandbox checkout gates methods, binds authentication to an owned order and permits only failed retries', async () => {
+  const quote = basket.summariseBasket([basket.quoteLine({
+    productId: 1, variantId: 'dummyjson-1-s', quantity: 1,
+  }, product)], 'standard');
+  const data = form();
+  data.set('review', basket.basketReviewKey(quote));
+  data.set('method', 'stripe');
+  data.set('card', 'pm_test123');
+  const session = { cartToken: 'private' };
+  const env = { MINISTORE_STRIPE_SESSION: 'a'.repeat(64), MINISTORE_STRIPE_PUBLIC: 'pk_live_invalid',
+    MINISTORE_STRIPE_EXPIRES: String(Date.now() + 60000) };
+  const orders = [];
+  const requests = [];
+  let stripe = false;
+  const { purchase } = load('src/features/checkout/purchase.ts', {
+    '@/features/basket/utils/basket': basket,
+    '@/features/shop/cart': { checkoutCart: async token => ({ token, basket: quote, stripe, lines: [[11, 1, 2000]] }) },
+    '@/features/orders/woo-orders': { ownerHeaders: () => ({}), wooOrders: async () => orders },
+    '@/lib/database/shop-store': { getShopStore: () => ({ update: (_, fn) => { fn(session); return session; } }) },
+    './utils/checkout': checkout,
+  }, { process: { env }, fetch: async (_, init) => {
+    requests.push(init);
+    orders[0] = { id: '123', attempt: session.attempt, method: 'stripe', status: requests.length === 1 ? 'failed' : 'pending' };
+    return { ok: true, json: async () => ({ order_id: 123, payment_result: { payment_details: [
+      { key: 'redirect', value: '#wc-stripe-confirm-pi:123:pi_test_secret_example:nonce' },
+    ] } }) };
+  } });
+  assert.match((await purchase('alice', data)).error, /unavailable/);
+  env.MINISTORE_STRIPE_PUBLIC = 'pk_test_valid';
+  assert.match((await purchase('alice', data)).error, /unavailable/);
+  stripe = true;
+  data.set('card', 'invalid');
+  assert.match((await purchase('alice', data)).error, /unavailable/);
+  assert.equal(requests.length, 0);
+  data.set('card', 'pm_test123');
+  assert.match((await purchase('alice', data)).error, /failed/);
+  assert.equal(requests[0].headers['X-Ministore-Sandbox'], env.MINISTORE_STRIPE_SESSION);
+  assert.equal(JSON.parse(requests[0].body).payment_data[1].value, 'pm_test123');
+  assert.equal((await purchase('alice', data)).confirmation.clientSecret, 'pi_test_secret_example');
+  assert.equal((await purchase('alice', data)).id, '123');
+  assert.equal(requests.length, 2);
+  assert.equal(session.cartToken, undefined);
+});
+
+test('only pending card orders in the current session can reach Stripe verification', async () => {
+  const orders = [];
+  const requests = [];
+  const { confirmCard } = load('src/features/checkout/actions/checkout.ts', {
+    '../purchase': { cardSandbox: () => ({ session: 'capability' }) },
+    '../utils/checkout': checkout,
+    '@/features/basket/utils/basket': basket,
+    '@/features/orders/woo-orders': { wooOrders: async session => session === 'alice' ? orders : [] },
+    '@/features/shop/actions/shop': { getCurrentSessionId: async () => 'alice' },
+    'next/cache': { revalidatePath() {} },
+    'next/navigation': { redirect: path => { throw new Error('REDIRECT:' + path); } },
+  }, { URLSearchParams, fetch: async (_, init) => { requests.push(init); throw new Error('lost reply'); } });
+  const verify = () => confirmCard('123', 'pi_test', 'nonce');
+  await assert.rejects(verify(), /REDIRECT:\/orders$/);
+  orders.push({ id: '123', method: 'cod', status: 'pending' });
+  await assert.rejects(verify(), /REDIRECT:\/orders$/);
+  orders[0] = { id: '123', method: 'stripe', status: 'processing' };
+  await assert.rejects(verify(), /REDIRECT:\/orders\/123$/);
+  assert.equal(requests.length, 0);
+  orders[0].status = 'pending';
+  await assert.rejects(verify(), /REDIRECT:\/orders\/123$/);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.get('intent_id'), 'pi_test');
+  assert.equal(requests[0].body.get('order_id'), '123');
+  assert.equal(requests[0].body.get('_ajax_nonce'), 'nonce');
 });

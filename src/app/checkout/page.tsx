@@ -1,3 +1,4 @@
+import { cardSandbox } from "@/features/checkout/purchase";
 import Link from "next/link";
 import { PageContainer } from "@/components/ui/Layout";
 import { getShopSession } from "@/features/shop/actions/shop";
@@ -41,7 +42,7 @@ export default async function CheckoutPage() {
         </div>
       </div>
 
-      <CheckoutForm quote={basket} />
+      <CheckoutForm quote={basket} stripeKey={cardSandbox()?.key} />
       <Link href="/basket" className="mt-6 inline-block underline">Return to basket</Link>
     </>
   </PageContainer>;
