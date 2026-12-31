@@ -30,7 +30,7 @@ export async function sandbox(compose, php) {
   }
   await stripe("balance");
   const scenario = process.argv[3] || "retry";
-  assert(["retry","authenticate","abandon"].includes(scenario));
+  assert(["retry","authenticate","abandon","storefront","storefront-test"].includes(scenario));
   const session = randomBytes(32).toString("hex");
   const headers = { "X-Ministore-Sandbox": session, "Content-Type": "application/json" };
   const file = "/tmp/ministore-" + session;
@@ -41,6 +41,7 @@ export async function sandbox(compose, php) {
       "php", "-r", input ? 'umask(0077); $data=stream_get_contents(STDIN); if(!json_decode($data,true)) exit(2); fwrite(fopen($argv[1],"x"),$data);' :
       'if(is_file($argv[1])) unlink($argv[1]);', file], { input, stdio: ["pipe","ignore","inherit"] });
   }
+  const storefront = scenario.startsWith("storefront");
   const events = [];
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -49,6 +50,16 @@ export async function sandbox(compose, php) {
     try {
       const event = JSON.parse(body);
       if (event.livemode === false && req.headers["stripe-signature"]) {
+        if (storefront) {
+          const response = await fetch(origin + "/?wc-api=wc_stripe", {
+            method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
+            headers: { ...headers, "Stripe-Signature": req.headers["stripe-signature"] }, body,
+          });
+          await response.body.cancel();
+          if (!response.ok) console.warn("Woo webhook returned", response.status);
+          res.writeHead(response.status).end();
+          return;
+        }
         events.push({ body, signature: req.headers["stripe-signature"], type: event.type, object: event.data.object });
       }
       res.end();
@@ -68,7 +79,12 @@ export async function sandbox(compose, php) {
     for (let i = 0; i < 100 && listener.exitCode === null && !output.includes("whsec_"); i++) await sleep(200);
     const webhook = output.match(/whsec_[a-zA-Z0-9]+/)?.[0];
     assert(/^whsec_[a-zA-Z0-9]+$/.test(webhook), "Stripe CLI listener unavailable, exit " + listener.exitCode);
-    configure(JSON.stringify({ secret, publishable, webhook, expires: Math.floor(Date.now()/1000) + 900 }));
+    const expires = Math.floor(Date.now()/1000) + 900;
+    configure(JSON.stringify({ secret, publishable, webhook, expires }));
+    if (storefront) {
+      const { serve } = await import("./storefront.mjs");
+      return await serve({ session, publishable, expires, listener, test: scenario === "storefront-test", php, stripe });
+    }
     console.log("Stripe test account and CLI listener ready.");
     async function deliver(type, intent) {
       const match = e => e.type === type && (e.object.id === intent || e.object.payment_intent === intent);

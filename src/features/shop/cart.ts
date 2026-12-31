@@ -38,11 +38,11 @@ type Change =
   | { kind: "coupon"; code: string | null }
   | { kind: "clear" };
 
-async function request(token?: string, route = "", body?: Body) {
+async function request(token?: string, route = "", body?: Body, sandbox?: string) {
   const response = await fetch(endpoint + route, {
     method: body ? "POST" : "GET", cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(20000),
-    headers: { "Content-Type": "application/json", ...(token && { "Cart-Token": token }) },
+    headers: { "Content-Type": "application/json", ...(sandbox && { "X-Ministore-Sandbox": sandbox }), ...(token && { "Cart-Token": token }) },
     body: body && JSON.stringify(body),
   });
   const next = response.headers.get("Cart-Token");
@@ -96,11 +96,11 @@ async function present(cart: Cart) {
   return { basket, keys };
 }
 
-export async function checkoutCart(token: string) {
-  const current = await request(token);
+export async function checkoutCart(token: string, sandbox?: string) {
+  const current = await request(token, "", undefined, sandbox);
   const { basket } = await present(current.cart);
   const lines = current.cart.items.map(item => [item.id, item.quantity, item.totals.line_subtotal]);
-  return { basket, lines, token: current.token, cod: current.cart.payment_methods?.includes("cod") };
+  return { basket, lines, token: current.token, stripe: current.cart.payment_methods?.includes("stripe"), cod: current.cart.payment_methods?.includes("cod") };
 }
 
 export async function wooSession(id: string, change?: Change): Promise<ShopSession> {

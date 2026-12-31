@@ -11,12 +11,7 @@ export async function card(page, publishable) {
     window.card = window.gateway.elements().create("card", { hidePostalCode: true });
     window.card.mount("#card");
   }, publishable);
-  const field = page.frameLocator("#card iframe[title=\"Secure card payment input frame\"]");
-  for (const [name, value] of [["cardnumber","4000000000003220"],["exp-date","1234"],["cvc","123"]]) {
-    const input = field.locator('input[name="' + name + '"]');
-    await input.click();
-    await input.pressSequentially(value);
-  }
+  await fillCard(page, "#card", "4000000000003220");
   const method = await page.evaluate(async () => {
     const result = await window.gateway.createPaymentMethod({ type: "card", card: window.card });
     return result.paymentMethod?.id;
@@ -26,11 +21,24 @@ export async function card(page, publishable) {
   return method;
 }
 
+export async function fillCard(page, selector, number) {
+  const field = page.frameLocator(selector + " iframe[title=\"Secure card payment input frame\"]");
+  for (const [name, value] of [["cardnumber",number],["exp-date","1234"],["cvc","123"]]) {
+    const input = field.locator('input[name="' + name + '"]');
+    await input.click();
+    await input.pressSequentially(value);
+  }
+}
+
 export async function authenticate(page, details, abandon) {
   const action = page.evaluate(async clientSecret => {
     const result = await window.gateway.handleNextAction({ clientSecret });
     return result.paymentIntent?.status || result.error?.code;
   }, details).catch(() => "closed");
+  return challenge(page, abandon, action);
+}
+
+export async function challenge(page, abandon = false, action) {
   for (let i = 0; i < 100; i++) {
     for (const frame of page.frames()) {
       if (!frame.url().startsWith("https://testmode-acs.stripe.com/")) continue;
@@ -42,7 +50,7 @@ export async function authenticate(page, details, abandon) {
         await frame.waitForLoadState("load");
         await page.waitForTimeout(2500);
         await button.click();
-        assert.equal(await Promise.race([action, page.waitForTimeout(30000)]), "succeeded");
+        if (action) assert.equal(await Promise.race([action, page.waitForTimeout(30000)]), "succeeded");
         return true;
       }
     }

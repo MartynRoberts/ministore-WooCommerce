@@ -4,7 +4,8 @@ Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerc
 See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
 Next.js reads products, images and private baskets from the isolated
 WooCommerce shop. Favourites stay in MiniStore. The React checkout submits
-guest cash-on-delivery orders to WooCommerce. No money is taken or goods
+guest orders to WooCommerce. Cash on delivery is the default. The
+[opt-in storefront](#stripe-test-cards-at-checkout) also accepts Stripe test cards. No money is taken or goods
 shipped. Use fictional delivery details only.
 
 ## Local WooCommerce development
@@ -52,7 +53,7 @@ checkout and published shop, basket, checkout and account pages.
 The local must-use plugin intercepts WordPress mail in
 `.data/commerce/mail/messages.jsonl` outside the web root, blocks WordPress
 HTTP requests and Woo webhook delivery, and disables Woo tracking.
-No fulfilment, payment or analytics extensions are connected. This is an
+The default shop runs without external payment, fulfilment or analytics services. This is an
 application-level restriction. Keep the fixture local and avoid adding
 external integrations. If startup fails, check Docker, available memory
 and port conflicts before rerunning setup. Never delete volumes to retry.
@@ -247,7 +248,36 @@ sk_test_ keys are accepted. Keep these private. Extract the official
 to .data/commerce/stripe-cli/stripe.exe. The runner checks its SHA-256.
 Browser tests require Playwright Chromium.
 
-Run one scenario at a time. Each creates a real local guest order with
+#### Stripe test cards at checkout
+
+After the setup above, leave port 3000 free and run these commands.
+
+    npm run build
+    npm run commerce:sandbox -- storefront
+
+Open http://127.0.0.1:3000 and add an item. At checkout, use fictional UK
+details and select **Stripe test card**. The hosted field sends card details
+to Stripe. Try 4000 0000 0000 0002 for a decline, then retry with
+4000 0000 0000 3220 for 3D Secure or 4242 4242 4242 4242 for a simple
+payment. Use a future expiry and any three-digit CVC.
+See [Stripe test cards](https://docs.stripe.com/testing).
+
+The local server runs for 15 minutes. It uses a separate SQLite session
+store and the same Woo catalogue and stock as the normal app. The CLI
+forwards signed sandbox payment and refund events to the Woo extension.
+Keep the runner open through confirmation. Check /orders after any
+interruption. A pending challenge can hold stock. Never assume payment
+from the challenge result alone. Card orders cannot use the COD cancel
+button. Manual test purchases reduce stock and are not auto-refunded.
+
+Run `npm run commerce:sandbox -- storefront-test` after building for the
+Chromium checkout test on port 3099. It buys product 1, retries a decline,
+completes authentication and refunds the test payment without restocking.
+Use a dedicated sandbox and run one scenario at a time.
+
+#### Isolated gateway checks
+
+Each of the following creates a real local guest order with
 synthetic details and a GBP 4.50 sandbox intent on a hidden stock fixture.
 
     npm run commerce:sandbox
@@ -270,7 +300,7 @@ the key file on normal exit. Recreating the web container clears any
 orphaned files. Never use live credentials or real customer data.
 
 The [Phase 8 evidence](docs/woocommerce-progress.md) records the sandbox
-results and the remaining storefront work. For upgrades,
+results before storefront integration. For upgrades,
 back up the local WordPress directory including uploads and the database.
 Use the npm wrappers so configuration changes reuse installed versions.
 

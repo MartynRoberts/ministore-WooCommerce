@@ -1,7 +1,9 @@
 "use client";
 
-import { placeOrder } from "../actions/checkout";
-import { startTransition, useActionState, useState } from "react";
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { Stripe, StripeCardElement } from "@stripe/stripe-js";
+import { confirmCard, placeOrder } from "../actions/checkout";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useShop } from "@/features/shop/providers/ShopProvider";
 import { Button } from "@/components/ui/Button";
@@ -81,13 +83,67 @@ function DeliveryField({
   );
 }
 
-export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
+export default function CheckoutForm({ quote, stripeKey }: { quote: BasketQuote; stripeKey?: string }) {
+  const [payByCard, setPayByCard] = useState(false);
+  const [cardError, setCardError] = useState("");
+  const [ready, setReady] = useState(false);
+  const field = useRef<HTMLDivElement>(null);
+  const gateway = useRef<{ stripe: Stripe; card: StripeCardElement } | null>(null);
+
+  useEffect(() => {
+    if (!payByCard || !stripeKey) return;
+    let disposed = false;
+    const unavailable = () => {
+      if (!disposed) setCardError("Could not load Stripe. Check your connection or choose cash on delivery.");
+    };
+    loadStripe(stripeKey).then(stripe => {
+      if (disposed) return;
+      if (!stripe || !field.current) return unavailable();
+      const card = stripe.elements().create("card", { hidePostalCode: true });
+      gateway.current = { stripe, card };
+      card.on("ready", () => setReady(true));
+      card.on("change", event => setCardError(event.error?.message ?? ""));
+      card.mount(field.current);
+    }).catch(unavailable);
+    return () => {
+      disposed = true;
+      gateway.current?.card.destroy();
+      gateway.current = null;
+    };
+  }, [payByCard, stripeKey]);
   const [expanded, setExpanded] = useState(false);
   const [code, setCode] = useState("");
   const { basket, pending: basketPending, setDelivery, setCoupon } = useShop();
   const basketChanged = basketContentsKey(basket.lines) !== basketContentsKey(quote.lines);
   const { discount, deliveryMethod } = basket;
-  const [state, submit, submitting] = useActionState(placeOrder, {});
+  const [state, submit, submitting] = useActionState(async (_: CheckoutState, form: FormData): Promise<CheckoutState> => {
+    if (!payByCard) return placeOrder({}, form);
+    const provider = gateway.current;
+    if (!ready || !provider) return { error: "Wait for the test card field to load." };
+    const { stripe, card } = provider;
+    try {
+      const method = await stripe.createPaymentMethod({ type: "card", card });
+      if (method.error) return { error: method.error.message ?? "Check your test card details." };
+      form.set("card", method.paymentMethod.id);
+    } catch {
+      return { error: "Unable to reach Stripe. Please try again." };
+    }
+    const result = await placeOrder({}, form);
+    if (!result.confirmation) return result;
+    const { id, clientSecret, nonce } = result.confirmation;
+    let intent;
+    try {
+      const action = await stripe.handleNextAction({ clientSecret });
+      if (action.paymentIntent?.status === "succeeded") {
+        intent = action.paymentIntent.id;
+      }
+    } catch {
+      // An interrupted challenge can still leave a pending order.
+    }
+    if (intent) await confirmCard(id, intent, nonce);
+    else window.location.assign("/orders/" + id);
+    return {};
+  }, {});
   const deliveryNames = {
     standard: "Standard",
     premium: "Premium",
@@ -304,16 +360,41 @@ export default function CheckoutForm({ quote }: { quote: BasketQuote }) {
         </div>
         <section className="grid gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6 lg:col-span-3 lg:col-start-1">
           <h2 className="text-xl font-bold">Payment</h2>
-          <p className="text-sm text-text-muted">
-            Cash on delivery. The total is due on delivery. This local demo takes no payment and ships no goods.
-          </p>
+          <input type="hidden" name="method" value={payByCard ? "stripe" : "cod"} />
+          {stripeKey && (
+            <fieldset className="grid gap-3">
+              <legend className="sr-only">Payment method</legend>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="choice" value="cod" checked={!payByCard}
+                  onChange={() => { setPayByCard(false); setReady(false); setCardError(""); }} />
+                Cash on delivery
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="choice" value="stripe" checked={payByCard}
+                  onChange={() => setPayByCard(true)} />
+                Stripe test card
+              </label>
+            </fieldset>
+          )}
+          {payByCard ? (
+            <div className="grid gap-3">
+              <p className="text-sm text-text-muted">Sandbox only. Use a Stripe test card and fictional details. No real money will be taken.</p>
+              <div ref={field} className="min-h-12 rounded-md border border-border bg-white p-3" />
+              {cardError ? <StatusMessage role="alert">{cardError}</StatusMessage>
+                : !ready && <p role="status">Loading secure card field...</p>}
+            </div>
+          ) : (
+            <p className="text-sm text-text-muted">
+              Cash on delivery. The total is due on delivery. This local demo takes no payment and ships no goods.
+            </p>
+          )}
         </section>
         {state.error && <StatusMessage role="alert" className="lg:col-span-3 lg:col-start-1">
           {state.error} <Link href="/orders" className="underline">View your orders</Link>
         </StatusMessage>}
         <Button type="submit" loading={submitting} loadingLabel="Placing order"
-          disabled={basketChanged || basketPending || !basket.canCheckout} size="lg" className="lg:col-span-3 lg:col-start-1">
-          Place order
+          disabled={(payByCard && !ready) || basketChanged || basketPending || !basket.canCheckout} size="lg" className="lg:col-span-3 lg:col-start-1">
+          {payByCard ? "Pay " + formatMoney(basket.total) + " with test card" : "Place order"}
         </Button>
       </fieldset>
     </form>

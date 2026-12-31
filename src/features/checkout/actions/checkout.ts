@@ -3,9 +3,10 @@
 import { basketReviewKey } from "@/features/basket/utils/basket";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { purchase } from "../purchase";
+import { cardSandbox, purchase } from "../purchase";
 import { CheckoutValidationError } from "../utils/checkout";
 import { getCurrentSessionId, getShopSession } from "@/features/shop/actions/shop";
+import { wooOrders } from "@/features/orders/woo-orders";
 import type { CheckoutState } from "../utils/checkout";
 
 export async function beginCheckout(_previous: CheckoutState, form: FormData): Promise<CheckoutState> {
@@ -36,7 +37,33 @@ export async function placeOrder(_previous: CheckoutState, form: FormData): Prom
     if (error instanceof CheckoutValidationError) return { fieldErrors: error.fieldErrors, error: error.message };
     return { error: "We cannot confirm your order yet. Check your orders before trying again." };
   }
+  // Keep the hosted field mounted across a decline or authentication challenge.
+  if (result.confirmation) return { confirmation: result.confirmation };
+  if (result.error && form.get("method") === "stripe") return { error: result.error };
   revalidatePath("/", "layout");
   if ("id" in result) redirect("/orders/" + result.id);
   return { error: result.error };
+}
+
+export async function confirmCard(id: string, intent: string, nonce: string) {
+  const session = await getCurrentSessionId();
+  const sandbox = cardSandbox();
+  if (!session || !sandbox || !/^\d+$/.test(id) || !/^pi_[a-zA-Z0-9]+$/.test(intent)
+    || !/^[a-zA-Z0-9]+$/.test(nonce)) redirect("/orders");
+  const order = (await wooOrders(session)).find(item => item.id === id && item.method === "stripe");
+  if (!order) redirect("/orders");
+  if (order.status === "pending") {
+    try {
+      const response = await fetch("http://127.0.0.1:8898/?wc-ajax=wc_stripe_update_order_status", {
+        method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000),
+        headers: { "X-Ministore-Sandbox": sandbox.session },
+        body: new URLSearchParams({ order_id: id, intent_id: intent, _ajax_nonce: nonce }),
+      });
+      await response.body?.cancel();
+    } catch {
+      // Always read the owned Woo order again, even after a lost verification reply.
+    }
+  }
+  revalidatePath("/", "layout");
+  redirect("/orders/" + id);
 }

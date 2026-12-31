@@ -6,6 +6,7 @@ import { DELIVERY_METHODS } from "@/features/basket/utils/basket";
 const amount = z.int().nonnegative();
 const status = z.enum(["pending", "processing", "on-hold", "completed", "cancelled", "failed", "refunded"]);
 const order = z.object({
+  method: z.enum(["cod", "stripe"]), paid: z.boolean(),
   id: z.string().regex(/^\d+$/), attempt: z.uuid(), createdAt: z.iso.datetime({ offset: true }), status,
   events: z.array(z.object({ status, at: z.iso.datetime({ offset: true }) })),
   customer: z.object({
