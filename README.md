@@ -327,10 +327,11 @@ directly from **Dashboard**, enable **Website overview** under
 Sign in at [WordPress](http://localhost:8898/wp-admin/) as `store-editor`
 using the generated password in ignored `.data/commerce/editor-password`.
 
-- Open **Home** to reach the Store homepage editor. Choose JPEG, PNG or WebP images, edit labels and
-  select category destinations. Hero and View all can link to all products.
-  Select up to eight categories and ten products in order. Skip removes a
-  slot. Duplicate selections appear once. Publish and reload the storefront.
+- Open **Home** or **Edit homepage** in Website overview. Edit the four
+  locked Gutenberg blocks in place. Use the Block sidebar for destinations
+  and selection order. **View → Preview** opens the private Next.js preview.
+  **Save** updates the published page. See the [Home guide](docs/homepage.md)
+  for migration, recovery, wp-env preview and maintenance.
 - **Business details** and **FAQs** supply the footer Help links at `/help`.
   Publish a question with an answer and display order. Only unprotected
   published answers appear. Use fictional public details.

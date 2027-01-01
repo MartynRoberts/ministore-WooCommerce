@@ -65,6 +65,8 @@ if (action === "photos") {
       ids: Object.fromEntries(report.products.map(p => [p.source, p.id])),
     }));
     compose(wp("option", "add", "ministore_stack_ready", "1"));
+  } else {
+    fixture("home");
   }
   if (compose(wp("option", "get", "ministore_stack_photos_v1"), undefined, true, true) !== 0) {
     await importPhotos();

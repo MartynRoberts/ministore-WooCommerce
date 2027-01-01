@@ -48,8 +48,12 @@ export async function edit(browser, baseURL, output, setOffline) {
   await admin.waitForURL("**/wp-admin/**");
   const settings = await admin.goto(url + "/wp-admin/options-general.php");
   assert.equal(settings.status(), 403);
-  await admin.goto(url + "/wp-admin/admin.php?page=mini-home");
-  const field = admin.locator('[name="home[tagline]"]');
+  await admin.goto(url + "/wp-admin/");
+  await admin.locator('#adminmenu > li > a[href^="post.php?post="]').click();
+  await admin.waitForLoadState("load");
+  const field = admin.frameLocator('iframe[name="editor-canvas"]').getByLabel("Hero tagline");
+  await field.waitFor();
+  await admin.keyboard.press("Escape");
   assert.equal(await field.inputValue(), defaults.tagline);
   const page = await browser.newPage({
     baseURL,
@@ -84,8 +88,8 @@ export async function edit(browser, baseURL, output, setOffline) {
   };
   const publish = async (value) => {
     await field.fill(value);
-    await admin.getByRole("button", { name: "Publish homepage" }).click();
-    await admin.getByText("Homepage published.", { exact: true }).waitFor();
+    await admin.evaluate(() => window.wp.data.dispatch("core/editor").savePost());
+    assert.equal((await read()).home.tagline, value);
     assert.equal(await field.inputValue(), value);
   };
   const changed = "Discover the collection";
@@ -103,7 +107,8 @@ export async function edit(browser, baseURL, output, setOffline) {
     await capture("original-control", defaults.tagline);
   } finally {
     setOffline(false);
-    await admin.goto(url + "/wp-admin/admin.php?page=mini-home");
+    await admin.reload();
+    await admin.keyboard.press("Escape");
     if ((await field.inputValue()) === changed) await publish(defaults.tagline);
     assert.deepEqual(await read(), original);
     await capture("restored", defaults.tagline);

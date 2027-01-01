@@ -7,6 +7,25 @@ if ( ! $editor || user_can( $editor, 'manage_options' ) || ! user_can( $editor, 
     WP_CLI::error( 'Unexpected editor permissions.' );
 }
 $before = \MiniStoreContent\content();
+$home_id = \MiniStoreContent\home_id();
+$home_page = get_post( $home_id );
+if ( ! $home_id || (int) get_option( 'page_on_front' ) !== $home_id || 'page' !== get_option( 'show_on_front' )
+    || ! user_can( $editor, 'edit_post', $home_id ) || ! \MiniStoreContent\parse_home( $home_page->post_content ) ) {
+    WP_CLI::error( 'Missing editable Gutenberg front page.' );
+}
+$probe = \MiniStoreContent\serialize_home( [
+    'tagline' => '<b>New copy</b>', 'categories' => range( 1, 12 ), 'products' => range( 1, 12 ),
+] );
+$parsed = \MiniStoreContent\parse_home( $probe );
+if ( 'New copy' !== $parsed['tagline'] || 8 !== count( $parsed['categories'] ) || 10 !== count( $parsed['products'] )
+    || 4 !== count( $parsed['tiles'] ) || \MiniStoreContent\parse_home( $probe . $probe )
+    || \MiniStoreContent\parse_home( $probe . '<!-- wp:paragraph /-->' ) ) {
+    WP_CLI::error( 'Unexpected Home validation.' );
+}
+$missing = \MiniStoreContent\project_home( [ 'products' => [ $home_id ], 'categories' => [ PHP_INT_MAX ], 'hero' => $home_id ] );
+if ( $missing['products'] || $missing['hero'] || [ '' ] !== $missing['categories'] ) {
+    WP_CLI::error( 'Unavailable records reached the storefront.' );
+}
 add_filter( 'option_sme_core_business', static fn( $row ) => $row + [
     'recipient' => 'private@example.invalid', 'company_no' => 'private', 'customer' => 'private',
 ] );

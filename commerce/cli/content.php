@@ -73,4 +73,5 @@ if ( false === get_option( \MiniStoreContent\OPTION ) ) {
     $home['products'] = array_map( static fn( $id ) => $input['ids'][$id], $home['products'] );
     add_option( \MiniStoreContent\OPTION, $home );
 }
+require '/ministore-cli/home.php';
 WP_CLI::success( 'MiniStore content initialised.' );

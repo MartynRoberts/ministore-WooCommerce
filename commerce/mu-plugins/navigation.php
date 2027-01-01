@@ -5,14 +5,6 @@ namespace MiniStoreNavigation;
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_menu', static function () {
-    // SME Core adds a shortcut when the site has a static WordPress front page.
-    if ( function_exists( 'SMECore\homepage_editor_url' ) ) {
-        $shortcut = esc_url( \SMECore\homepage_editor_url() );
-        if ( $shortcut ) {
-            remove_menu_page( $shortcut );
-        }
-    }
-
     add_filter( 'custom_menu_order', '__return_true', 100 );
     add_filter( 'menu_order', __NAMESPACE__ . '\sidebar_order', 100 );
 }, 120 );
@@ -50,7 +42,7 @@ function sidebar_order( array $order ): array {
 
     $groups = [
         [ 'index.php', 'website-insights' ],
-        [ 'mini-home', 'edit.php?post_type=page', 'edit.php', 'edit-comments.php' ],
+        [ function_exists( 'SMECore\homepage_editor_url' ) ? esc_url( \SMECore\homepage_editor_url() ) : '', 'edit.php?post_type=page', 'edit.php', 'edit-comments.php' ],
         array_unique( $modules ),
         [ 'upload.php' ],
         [ 'sme-business' ],

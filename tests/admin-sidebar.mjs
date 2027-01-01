@@ -43,15 +43,17 @@ async function check(role) {
   assert.ok((await collapse.boundingBox()).y > 990);
   await shot(page, role);
   await dashboard.focus();
-  const home = page.locator("#toplevel_page_mini-home > a");
+  const home = menu.getByRole("link", { name: "Home", exact: true });
+  const editURL = await page.getByRole("link", { name: "Edit homepage" }).getAttribute("href");
+  assert.match(editURL, /\/wp-admin\/post\.php\?post=\d+&action=edit$/);
+  assert.equal(await home.evaluate(a => a.href), editURL);
   for (let i = 0; i < 8 && !(await home.evaluate(a => a === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
   }
   assert.ok(await home.evaluate(a => a === document.activeElement));
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/admin.php?page=mini-home");
-  await page.locator("#toplevel_page_mini-home.current").waitFor();
-  await page.getByRole("heading", { name: "Store homepage", exact: true }).waitFor();
+  await page.waitForURL(editURL);
+  await page.frameLocator('iframe[name="editor-canvas"]').getByLabel("Hero tagline").waitFor();
   await page.waitForLoadState("load");
   await shot(page, role + "-home", 520);
   for (const name of admin ? shop : ["Products"]) {
@@ -101,7 +103,7 @@ async function check(role) {
     await home.waitFor();
     await shot(page, "mobile", 390);
     await home.click();
-    await page.waitForURL("**/admin.php?page=mini-home");
+    await page.waitForURL(editURL);
   }
   await page.close();
   console.log(role, "sidebar checks passed");

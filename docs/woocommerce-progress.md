@@ -657,3 +657,36 @@ PHP syntax checks and authenticated admin HTML checks passed on wp-env and
 the unified stack. Both showed Pages before Media and retained WooCommerce,
 Settings and the separate Website overview link. Both sites kept their
 existing standard dashboard setting.
+
+### Stage 2 Gutenberg Home · 2027-01-01
+
+Migrated the saved option to four locked blocks on the static Home page
+using Stage 1 commit `336f673`. SME Core stayed unchanged. The unified
+stack created page 757 and wp-env created page 795. Each retained its own
+five image attachments, eight category IDs, four tile destinations and
+ten product IDs. Public JSON matched each pre-migration response byte for
+byte. See the [editing and recovery guide](homepage.md).
+
+- Chrome on https://ministore.local matched text, links and every pixel at
+  320, 375, 768, 1024, 1440 and 1920 pixels. Captures are local under
+  `.data/stage2/`. Manual review covered the responsive hero, carousels,
+  tile order and footer. Axe reported no violations at 375 and 1440.
+- Both roles passed the sidebar suite. Editor checks covered Media Library,
+  selection search and ordering, tile changes, locks, undo and redo, private
+  Next preview, public isolation, save, repeat provisioning and restoration
+  of the original revision. The HTTPS basket and checkout entry, mobile
+  navigation, category, product and favourites checks passed.
+- wp-env matched all three Phase 9 pre-migration screenshots, including
+  keyboard and touch carousel checks. A temporary publication survived
+  seed with zero new catalogue rows. Offline and restored captures passed.
+  Production Next served an authenticated preview on localhost:3000.
+- Lint, TypeScript, production build, 50 server tests and 31 Jest tests
+  passed. The content and permissions checks passed. The full
+  `npm run commerce:verify` stopped on the existing wp-env MINI-1 stock
+  of 8 against the fixture expectation of 10. The product was last modified
+  on 31 December. The prior refund runs above explain the difference.
+  Stock and assertions were left unchanged.
+- One repeat capture varied within the 375 px Men's shirts image only
+  (22,971 pixels, maximum channel difference 6/255). The saved crops
+  showed no visible layout change. A full rerun matched all six widths
+  exactly without changing code or comparison thresholds.
