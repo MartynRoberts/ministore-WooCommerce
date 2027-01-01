@@ -1,0 +1,28 @@
+{
+  "apiVersion": 3,
+  "name": "ministore/promotions",
+  "title": "Promotional Content Tiles",
+  "icon": "grid-view",
+  "category": "design",
+  "attributes": {
+    "promotions": {
+      "type": "string",
+      "role": "content"
+    },
+    "shop": {
+      "type": "string",
+      "role": "content"
+    },
+    "tiles": {
+      "type": "array",
+      "role": "content"
+    }
+  },
+  "supports": {
+    "html": false,
+    "inserter": false,
+    "multiple": false,
+    "customClassName": false,
+    "lock": false
+  }
+}

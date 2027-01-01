@@ -1,0 +1,28 @@
+{
+  "apiVersion": 3,
+  "name": "ministore/categories",
+  "title": "Popular Categories",
+  "icon": "category",
+  "category": "design",
+  "attributes": {
+    "popular": {
+      "type": "string",
+      "role": "content"
+    },
+    "categoryButton": {
+      "type": "string",
+      "role": "content"
+    },
+    "categories": {
+      "type": "array",
+      "role": "content"
+    }
+  },
+  "supports": {
+    "html": false,
+    "inserter": false,
+    "multiple": false,
+    "customClassName": false,
+    "lock": false
+  }
+}

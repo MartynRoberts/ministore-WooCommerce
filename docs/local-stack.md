@@ -36,8 +36,8 @@ password in `.data/unified/admin-password`, or `store-editor` and
 ## WordPress sidebar
 
 The MiniStore navigation MU plugin orders the links WordPress permits for
-each account. **Home** opens the existing Store homepage editor and requires
-permission to publish pages. **Settings → Content modules** controls the
+each account. **Home** and **Edit homepage** open the same static
+[Gutenberg Home page](homepage.md) for users who can edit it. **Settings → Content modules** controls the
 Dashboard overview, Posts, Comments and optional modules. Enabled modules
 follow FAQs. WooCommerce and other plugin links follow Business details,
 before administration. Editors with review moderation access can see
