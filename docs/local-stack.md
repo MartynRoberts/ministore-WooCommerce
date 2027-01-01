@@ -48,8 +48,14 @@ password in `.data/unified/admin-password`, or `store-editor` and
 - `docker compose -p ministore-unified ps` shows service health. Only Caddy
   publishes ports. Check port conflicts and Docker resources before retrying.
   Mail is captured in `.data/unified/mail/messages.jsonl`.
-- The shop starts with the 194 source products, placeholder product media,
-  homepage uploads and trading fixtures. It does not import existing wp-env
+- On the first start or upgrade, the shop imports 474 photos for the 194
+  source products. Missing originals are downloaded from `cdn.dummyjson.com`
+  into `commerce/cli/media/`. Allow several minutes for WordPress to generate
+  thumbnails. Rerun `npm run stack` after an interrupted import. To retry on
+  a running shop, use `npm run stack -- photos`. Products with custom featured
+  images or galleries are skipped. See the [media review](woocommerce-progress.md)
+  before distributing photos.
+- The shop also seeds homepage uploads and trading fixtures. It does not import existing wp-env
   data. Continue using `npm run commerce:start` and `npm run dev` for that shop.
   Next reads `WOO_INTERNAL_URL` for server requests and media rewrites,
   `WOO_PUBLIC_URL` for admin links and trusted Woo images, and
@@ -89,7 +95,8 @@ remains available separately.
 Install host dependencies with `npm ci` and `npx playwright install chromium`.
 Run `node tests/stack.mjs` in default mode or append `--stripe` in sandbox
 mode. The browser test checks Caddy's certificate against the exported CA,
-maps the hostname for Chromium, adds product 1 and opens checkout and admin.
+maps the hostname for Chromium, checks that product 1 displays a decoded
+WooCommerce photo, adds it to the basket and opens checkout and admin.
 Append `--restart` to stop and restart this stack in COD mode and check the
 basket, admin session, seeded completed order and placeholder file. Avoid
 concurrent edits during that test. No purchase is submitted.

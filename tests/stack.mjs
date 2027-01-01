@@ -21,6 +21,11 @@ try {
   const page = await browser.newPage({ baseURL });
   page.setDefaultTimeout(60000);
   await page.goto("/products/1");
+  const photo = page.locator("main img").first();
+  await photo.evaluate(image => image.decode());
+  const source = decodeURIComponent(await photo.evaluate(image => image.currentSrc));
+  assert.match(source, /\/woo-media\//);
+  assert.doesNotMatch(source, /placeholder/i);
   await page.getByRole("button", { name: "Add to basket", exact: true }).first().click();
   await page.locator('dialog a[href="/basket"]').click();
   await page.waitForURL("**/basket");
