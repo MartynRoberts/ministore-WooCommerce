@@ -9,6 +9,14 @@ import { chromium } from "playwright";
 const baseURL = "https://ministore.local";
 const mode = process.argv.includes("--cod") ? "cod" : process.argv.includes("--stripe") ? "stripe" : "start";
 const expectCards = mode === "stripe" || (mode === "start" && existsSync(".data/commerce/stripe.env"));
+// An unrelated fixture order used to trigger the duplicate checkout guard.
+execFileSync("docker", ["compose", "-p", "ministore-unified", "-f", "compose.yaml",
+  "exec", "-T", "cli", "wp", "eval", `
+    $owner = hash('sha256', wp_generate_uuid4());
+    if (ministore_orders($owner) || ministore_orders($owner, wp_generate_uuid4())) {
+      WP_CLI::error('Unrelated orders matched a new guest checkout');
+    }
+  `]);
 const socket = connect({ host: "127.0.0.1", port: 443, servername: "ministore.local",
   ca: readFileSync(".data/unified/root.crt") });
 await once(socket, "secureConnect");
