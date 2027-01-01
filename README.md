@@ -4,8 +4,9 @@ Start with the [ten-phase implementation spec and Codex handoff](docs/woocommerc
 See [acceptance evidence](docs/woocommerce-progress.md) for completed phases.
 Next.js reads products, images and private baskets from the isolated
 WooCommerce shop. Favourites stay in MiniStore. The React checkout submits
-guest orders to WooCommerce. Cash on delivery is the default. The
-[opt-in storefront](#stripe-test-cards-at-checkout) also accepts Stripe test cards. No money is taken or goods
+guest orders to WooCommerce. Cash on delivery is the default. The unified
+stack automatically enables [Stripe test cards](docs/local-stack.md#optional-stripe-sandbox)
+when the sandbox is configured and ready. No money is taken or goods
 shipped. Use fictional delivery details only.
 
 ## Unified HTTPS development

@@ -4,6 +4,9 @@ import { chownSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { createServer } from "node:http";
 import { parseEnv } from "node:util";
 
+// A previous listener may have crashed while the storefront kept the volume mounted.
+const card = "/run/card/access";
+rmSync(card, { force: true });
 const { STRIPE_SECRET_KEY: secret, STRIPE_PUBLISHABLE_KEY: publishable } =
   parseEnv(readFileSync("/run/secrets/stripe", "utf8"));
 if (!/^sk_test_[a-zA-Z0-9]+$/.test(secret) || !/^pk_test_[a-zA-Z0-9]+$/.test(publishable)) {
@@ -12,7 +15,6 @@ if (!/^sk_test_[a-zA-Z0-9]+$/.test(secret) || !/^pk_test_[a-zA-Z0-9]+$/.test(pub
 
 const session = randomBytes(32).toString("hex");
 const gateway = "/run/gateway/ministore-" + session;
-const card = "/run/card/access";
 const types = ["payment_intent.succeeded", "payment_intent.payment_failed", "charge.refunded"];
 let webhook, renewal;
 function publish(path, data) {
