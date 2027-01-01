@@ -646,3 +646,14 @@ synthetic payment failure. No card transaction, 3DS or refund was submitted
 in this stack. The earlier wp-env payment results above are separate.
 The stack was returned to COD mode. Lint, TypeScript, 50 server tests and
 31 component tests passed.
+
+### SME Core sidebar update · 2027-01-01
+
+Updated the pinned copy to starter main at `afc8172361d9ea9dd1d2c235f701140d75895137470e73133c89125682948f04`.
+All 45 files match the upstream plugin tree `72f0844ee31eb6819b2a28290f253c0ddea6a60835113cfe9e97a289ede5cbdc`.
+The GPL licence is unchanged. Only `includes/dashboard.php` changed.
+
+PHP syntax checks and authenticated admin HTML checks passed on wp-env and
+the unified stack. Both showed Pages before Media and retained WooCommerce,
+Settings and the separate Website overview link. Both sites kept their
+existing standard dashboard setting.

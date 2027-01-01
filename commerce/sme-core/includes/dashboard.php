@@ -21,10 +21,7 @@ function homepage_editor_url(): string {
 add_action(
 	'admin_menu',
 	static function (): void {
-		if ( ! current_user_can( 'edit_pages' ) ) {
-			return;
-		}
-		$home = esc_url( homepage_editor_url() );
+		$home = current_user_can( 'edit_pages' ) ? esc_url( homepage_editor_url() ) : '';
 		if ( $home ) {
 			$title = __( 'Home', 'sme-core' );
 			add_menu_page( $title, $title, 'edit_pages', $home, '', 'dashicons-admin-home', 19 );
@@ -43,9 +40,6 @@ add_action(
 			}
 		);
 
-		if ( current_user_can( 'manage_options' ) ) {
-			return;
-		}
 		// Match the native separator gap around Media unless a separator is already present.
 		add_action(
 			'admin_enqueue_scripts',
@@ -89,13 +83,24 @@ add_action(
 	'admin_menu',
 	static function (): void {
 		$default = uses_overview_dashboard();
-		$title   = __( 'Website overview', 'sme-core' );
-		$hook    = add_dashboard_page( $title, $title, 'edit_pages', 'sme-website', __NAMESPACE__ . '\website_overview', $default ? 0 : null );
+		$title   = $default ? __( 'Dashboard', 'sme-core' ) : __( 'Website overview', 'sme-core' );
+		$hook    = add_dashboard_page( $title, $title, 'edit_pages', 'sme-website', __NAMESPACE__ . '\website_overview' );
 		if ( ! $hook ) {
 			return;
 		}
 		if ( $default ) {
-			remove_submenu_page( 'index.php', 'index.php' );
+			// WordPress needs the submenu to resolve the screen during its access check.
+			add_action(
+				'admin_head',
+				static function (): void {
+					global $submenu;
+					remove_submenu_page( 'index.php', 'sme-website' );
+					// Keep the native Dashboard target when other links such as Updates exist.
+					if ( 1 === count( $submenu['index.php'] ?? array() ) ) {
+						remove_submenu_page( 'index.php', 'index.php' );
+					}
+				}
+			);
 		}
 		add_action(
 			'load-' . $hook,
@@ -220,7 +225,7 @@ function website_overview(): void {
 		<div class="sme-heading">
 			<div>
 				<span class="sme-site"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
-				<h1><?php esc_html_e( 'Website overview', 'sme-core' ); ?></h1>
+				<h1><?php echo uses_overview_dashboard() ? esc_html__( 'Dashboard', 'sme-core' ) : esc_html__( 'Website overview', 'sme-core' ); ?></h1>
 			</div>
 			<div class="sme-actions">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'View website', 'sme-core' ); ?><?php overview_icon( 'external' ); ?></a>
