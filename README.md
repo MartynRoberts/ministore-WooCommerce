@@ -314,11 +314,15 @@ Use the npm wrappers so configuration changes reuse installed versions.
 ### WordPress content
 
 Run `npm run commerce:start` after upgrading an existing fixture. This mounts
-the pinned [SME Core copy](commerce/sme-core/) and the CLI's read-only
+the [SME Core copy](commerce/sme-core/) pinned to [starter afc8172](https://github.com/MartynRoberts/Wordpress-AI-SME-starter/commit/afc8172361d9ea9dd1d2c235f701140d75895137470e73133c89125682948f04) and the CLI's read-only
 homepage image source. The first seed imports five original photos into
 Media, resolves the [original selections](src/data/home.json) to Woo IDs
 and creates the local business profile, two FAQs and an Editor. Later seeds
 preserve published changes. Keep the content options and fixture markers.
+
+The WordPress sidebar uses the same order for all roles. To open the overview
+directly from **Dashboard**, enable **Website overview** under
+**Settings → Content modules**. With it off, use **Dashboard → Website overview**.
 
 Sign in at [WordPress](http://localhost:8898/wp-admin/) as `store-editor`
 using the generated password in ignored `.data/commerce/editor-password`.
