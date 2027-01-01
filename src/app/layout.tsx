@@ -10,54 +10,34 @@ import SiteFooter from "./_components/SiteFooter";
 import HeaderSearch from "@/features/products/components/HeaderSearch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import ProductNav from "@/features/products/components/ProductNav";
-import { getSiteUrl } from "@/lib/site-url";
+import { getStore } from "@/lib/seo/store";
 import UmamiAnalytics from "./_components/UmamiAnalytics";
 import BackToTopButton from "@/components/BackToTopButton";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
-  title: {
-    default: "Mini Store | Ecommerce Portfolio Demo",
-    template: "%s | Mini Store",
-  },
-  description: "Explore Mini Store, a full-stack ecommerce portfolio project with product discovery, favourites, basket, checkout, inventory reservations and order management.",
-  applicationName: "Mini Store",
-  keywords: ["ecommerce demo", "online store", "Next.js portfolio", "Mini Store"],
-  authors: [{ name: "Martyn Roberts" }],
-  creator: "Martyn Roberts",
-  openGraph: {
-    type: "website",
-    locale: "en_GB",
-    siteName: "Mini Store",
-    title: "Mini Store | Ecommerce Portfolio Demo",
-    description: "A full-stack ecommerce portfolio experience with product discovery, checkout and order management.",
-    url: "/",
-    images: [{ url: "/home-hero.jpg", width: 1920, height: 1080, alt: "Mini Store ecommerce demo" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Mini Store | Ecommerce Portfolio Demo",
-    description: "A full-stack ecommerce portfolio experience with product discovery, checkout and order management.",
-    images: ["/home-hero.jpg"],
-  },
-  robots: { index: true, follow: true },
-  appleWebApp: {
-    title: "Mini Store",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { base, global: settings } = await getStore();
+  const name = settings.site || "Mini Store";
+  return {
+    metadataBase: new URL(base),
+    title: { default: settings.defaultTitle || name, template: "%s | " + name },
+    applicationName: name, appleWebApp: { title: name },
+    keywords: ["ecommerce demo", "online store", "Next.js portfolio", "Mini Store"],
+    authors: [{ name: "Martyn Roberts" }], creator: "Martyn Roberts",
+  };
+}
 
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getShopSession().catch(() => null);
+  const [session, store] = await Promise.all([getShopSession().catch(() => null), getStore()]);
   if (!session) {
     return <html lang="en"><body><main><CatalogueError /></main></body></html>;
   }
 
   return (
-    <html lang="en">
+    <html lang={store.global.locale?.replace("_", "-") || "en"}>
       <body className="bg-canvas text-text">
         <a
           href="#main-content"
@@ -66,17 +46,6 @@ export default async function RootLayout({
           Skip to main content
         </a>
         <UmamiAnalytics />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "Mini Store",
-              url: getSiteUrl(),
-            }).replace(/</g, "\\u003c"),
-          }}
-        />
         <ShopProvider initialSession={session}>
           <div className="flex min-h-screen w-full flex-col">
             <header className="sticky top-0 z-50 w-full border-b border-border bg-surface">

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import OrderControls from "@/features/orders/components/OrderControls";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
@@ -26,15 +27,23 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export default async function OrderPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+type Props = { params: Promise<{ id: string }> };
+
+// Share the existing request-scoped lookup. Missing orders already receive
+// Next's notFound noindex tag.
+const findOrder = cache(async (id: string) => {
   const sessionId = await getCurrentSessionId();
-  if (!sessionId) notFound();
-  const { id } = await params;
-  const order = (await wooOrders(sessionId)).find(item => item.id === id);
+  if (!sessionId) return null;
+  return (await wooOrders(sessionId)).find(item => item.id === id);
+});
+
+export async function generateMetadata({ params }: Props) {
+  const order = await findOrder((await params).id);
+  return order ? { robots: { index: false, follow: false } } : {};
+}
+
+export default async function OrderPage({ params }: Props) {
+  const order = await findOrder((await params).id);
   if (!order) notFound();
 
   const status = order.status;

@@ -36,6 +36,8 @@ add_action( 'woocommerce_blocks_loaded', static function () {
                     if ( $child && $child->variation_is_visible() ) {
                         $sizes[] = array(
                             'id' => $id,
+                            'sku' => $child->get_sku( 'edit' ),
+                            'gtin' => $child->get_global_unique_id(),
                             'label' => $child->get_attribute( 'size' ),
                             'stock' => ministore_available_units( $child ),
                             'price' => (string) wc_add_number_precision( $child->get_price() ),
@@ -44,12 +46,14 @@ add_action( 'woocommerce_blocks_loaded', static function () {
                 }
             }
             return array(
+                'seo' => \MiniStoreSEO\product_fields( $product ),
                 'source' => (int) $product->get_meta( '_mini_source_id' ),
                 'stock' => $sizes ? array_sum( array_column( $sizes, 'stock' ) ) : ministore_available_units( $product ),
                 'sizes' => $sizes,
             );
         },
         'schema_callback' => static fn() => array(
+            'seo' => array( 'type' => array( 'object', 'null' ), 'readonly' => true ),
             'source' => array( 'type' => 'integer', 'readonly' => true ),
             'stock' => array( 'type' => array( 'integer', 'null' ), 'readonly' => true ),
             'sizes' => array( 'type' => 'array', 'readonly' => true ),

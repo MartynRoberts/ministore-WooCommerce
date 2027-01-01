@@ -9,6 +9,10 @@ stack automatically enables [Stripe test cards](docs/local-stack.md#optional-str
 when the sandbox is configured and ready. No money is taken or goods
 shipped. Use fictional delivery details only.
 
+## Storefront SEO
+
+Use **Business details ? SEO** in WordPress. Next.js owns storefront metadata, structured data, robots and the sitemap. See the [administrator guide](docs/seo-guide.md) and [architecture, tests and rollback](docs/seo.md). Local indexing stays disabled.
+
 ## Unified HTTPS development
 
 Run `npm run stack` to build and start a separate, persistent Compose shop.

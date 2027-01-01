@@ -1,45 +1,62 @@
+import { cache } from "react";
 import { searchCatalogue } from "@/features/products/api/catalogue";
 import { parseCatalogueQuery } from "@/features/products/utils/catalogue-query";
 import { getShopSession } from "@/features/shop/actions/shop";
 import ProductListClient from "@/features/products/components/ProductListClient";
-import type { Metadata } from "next";
+import { getStore } from "@/lib/seo/store";
+import { metadata, type Page } from "@/lib/seo/model";
+import SearchGraph from "../_components/SearchGraph";
 
-function titleCase(value: string) {
-  return value.replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
-}
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export async function generateMetadata({ searchParams }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}): Promise<Metadata> {
-  const raw = await searchParams;
-  const categoryValue = Array.isArray(raw.category) ? raw.category[0] : raw.category;
-  const searchValue = Array.isArray(raw.q) ? raw.q[0] : raw.q;
-  const category = categoryValue?.trim();
-  const search = searchValue?.trim();
-  const title = category ? `${titleCase(category)} products` : search ? `Search results for “${search.slice(0, 60)}”` : "Shop all products";
-  const description = category
-    ? `Browse ${titleCase(category)} products at Mini Store. Compare product details, ratings, prices and availability.`
-    : "Browse the complete Mini Store catalogue. Filter products by category and compare details, ratings, prices and availability.";
-  const hasNonCategoryParams = Object.keys(raw).some(key => key !== "category");
-  const canonical = category ? `/products?category=${encodeURIComponent(category)}` : "/products";
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    robots: search || hasNonCategoryParams ? { index: false, follow: true } : { index: true, follow: true },
-    openGraph: { title, description, url: canonical },
+const listing = cache(async (raw: string) => {
+  const params = new URLSearchParams(raw);
+  const query = parseCatalogueQuery(params);
+  const favourites = query.favouritesOnly ? (await getShopSession()).favourites : [];
+  const [store, result] = await Promise.all([getStore(), searchCatalogue(query, favourites)]);
+  const site = store.global.site || "Mini Store";
+  const category = store.categories[query.category];
+  const name = category?.name || query.category.replaceAll("-", " ");
+  const canonical = new URLSearchParams();
+  if (query.category) canonical.set("category", query.category);
+  if (query.search) canonical.set("q", query.search);
+  if (query.favouritesOnly) canonical.set("favs", "true");
+  if (query.pageSize !== 24) canonical.set("pageSize", String(query.pageSize));
+  if (result.page > 1) canonical.set("page", String(result.page));
+  if (query.sort !== "relevance" && result.totalPages > 1) canonical.set("sort", query.sort);
+  const filtered = !!query.search || query.favouritesOnly || query.sort !== "relevance" || query.pageSize !== 24;
+  const page: Page = {
+    kind: query.category ? "category" : "shop",
+    path: "/products" + (canonical.size ? "?" + canonical : ""),
+    name: query.category ? name : query.search ? "Search results for “" + query.search.slice(0, 60) + "”" : "Shop all products",
+    fields: query.category ? category ?? { hidden: true } : store.shop,
+    photo: category?.photo,
+    exclude: filtered || !result.total || query.page !== result.page,
+    suffix: result.page > 1 ? " – Page " + result.page : "",
+    description: query.category
+      ? category?.intro.slice(0, 160) || "Browse " + name + " products at " + site + ". Compare product details, ratings, prices and availability."
+      : "Browse the complete " + site + " catalogue. Filter products by category and compare details, ratings, prices and availability.",
   };
-}
+  return { store, page, query, result };
+});
 
-export default async function ProductListPage({ searchParams }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+async function read({ searchParams }: Props) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
     if (value !== undefined) params.set(key, Array.isArray(value) ? value[0] : value);
   }
-  const query = parseCatalogueQuery(params);
-  const favourites = query.favouritesOnly ? (await getShopSession()).favourites : [];
-  const result = await searchCatalogue(query, favourites);
-  return <ProductListClient result={result} query={query} />;
+  return listing(params.toString());
+}
+
+export async function generateMetadata(props: Props) {
+  const data = await read(props).catch(() => null);
+  return data ? metadata(data.store, data.page) : { title: "Products unavailable", robots: { index: false, follow: false } };
+}
+
+export default async function ProductListPage(props: Props) {
+  const { store, page, query, result } = await read(props);
+  return <>
+    {!page.exclude && <SearchGraph store={store} page={page} />}
+    <ProductListClient result={result} query={query} />
+  </>;
 }

@@ -1,3 +1,7 @@
+import { cache } from "react";
+import { seoFields } from "@/lib/woo";
+import { getStore } from "@/lib/seo/store";
+import { metadata, home } from "@/lib/seo/model";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { api } from "@/lib/api";
@@ -5,12 +9,7 @@ import { parseContent } from "@/lib/content";
 import { wooInternal } from "@/lib/woo-url";
 import StoreHome from "../_components/StoreHome";
 
-export const metadata = {
-  title: "Homepage preview",
-  robots: { index: false, follow: false },
-};
-
-export default async function HomePreview() {
+const preview = cache(async () => {
   const jar = await cookies();
   const ticket = jar.get("mini_preview")?.value;
   const session = jar.getAll().find(({ name }) =>
@@ -29,6 +28,17 @@ export default async function HomePreview() {
     },
   });
   if (!response.ok) notFound();
-  const content = parseContent(await response.json());
+  return response.json();
+});
+
+export async function generateMetadata() {
+  const [store, data] = await Promise.all([getStore(), preview()]);
+  const fields = seoFields.safeParse(data.seo);
+  const result = metadata(store, { ...home(store), fields: fields.success ? fields.data : store.home });
+  return { ...result, robots: { index: false, follow: false } };
+}
+
+export default async function HomePreview() {
+  const content = parseContent(await preview());
   return <StoreHome content={content} products={await api.getProducts()} />;
 }

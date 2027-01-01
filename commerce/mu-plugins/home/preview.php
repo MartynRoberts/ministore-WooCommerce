@@ -59,7 +59,7 @@ add_action( 'rest_api_init', static function () {
             if ( ! $data ) {
                 return new \WP_Error( 'invalid_preview', 'Invalid Home layout.', [ 'status' => 400 ] );
             }
-            return new \WP_REST_Response( [ 'home' => project_home( $data ) ], 200, [ 'Cache-Control' => 'private, no-store' ] );
+            return new \WP_REST_Response( [ 'home' => project_home( $data ), 'seo' => \MiniStoreSEO\project( \MiniStoreSEO\fields( $page->ID ) ) ], 200, [ 'Cache-Control' => 'private, no-store' ] );
         },
     ] );
 } );
