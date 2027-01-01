@@ -327,7 +327,7 @@ directly from **Dashboard**, enable **Website overview** under
 Sign in at [WordPress](http://localhost:8898/wp-admin/) as `store-editor`
 using the generated password in ignored `.data/commerce/editor-password`.
 
-- Open **Store homepage**. Choose JPEG, PNG or WebP images, edit labels and
+- Open **Home** to reach the Store homepage editor. Choose JPEG, PNG or WebP images, edit labels and
   select category destinations. Hero and View all can link to all products.
   Select up to eight categories and ten products in order. Skip removes a
   slot. Duplicate selections appear once. Publish and reload the storefront.

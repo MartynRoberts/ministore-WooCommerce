@@ -82,7 +82,7 @@ add_filter( 'woocommerce_structured_data_product', '__return_empty_array' );
 remove_action( 'wp_head', 'rel_canonical' );
 
 add_action( 'admin_menu', static function () {
-    $hook = add_menu_page( 'Store homepage', 'Store homepage', 'publish_pages', 'mini-home', __NAMESPACE__ . '\screen', 'dashicons-admin-home' );
+    $hook = add_menu_page( 'Store homepage', __( 'Home' ), 'publish_pages', 'mini-home', __NAMESPACE__ . '\screen', 'dashicons-admin-home' );
     add_action( "load-$hook", static function () {
         wp_enqueue_media();
         if ( ! isset( $_POST['home'] ) || ! current_user_can( 'publish_pages' ) ) {

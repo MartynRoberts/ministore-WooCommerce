@@ -33,6 +33,24 @@ and [WordPress](https://ministore.local/wp-admin/). Use `admin` and the
 password in `.data/unified/admin-password`, or `store-editor` and
 `.data/unified/editor-password`. Use fictional GB details only.
 
+## WordPress sidebar
+
+The MiniStore navigation MU plugin orders the links WordPress permits for
+each account. **Home** opens the existing Store homepage editor and requires
+permission to publish pages. **Settings → Content modules** controls the
+Dashboard overview, Posts, Comments and optional modules. Enabled modules
+follow FAQs. WooCommerce and other plugin links follow Business details,
+before administration. Editors with review moderation access can see
+**Products → Reviews** even when they cannot edit products.
+
+With the HTTPS stack running, host npm dependencies installed and Chrome
+available, run `node tests/admin-sidebar.mjs`. It checks the local admin and
+editor accounts with the overview, Posts, Comments and FAQs enabled and
+other optional modules off. It saves screenshots to `.data/stage1-*.png`.
+It does not seed the site or submit editor forms. The local stack disables
+plugin installation, so WooCommerce's optional marketing recommendations
+request can return 403.
+
 ## Everyday use
 
 - `npm run stack` starts or resumes the shop with cash on delivery and
