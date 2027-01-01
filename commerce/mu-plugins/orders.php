@@ -5,6 +5,7 @@
 defined( 'ABSPATH' ) || exit;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 
 // Only Next knows the bearer value. Never put it in order metadata or a URL.
 function ministore_owner( $request ) {
@@ -12,15 +13,25 @@ function ministore_owner( $request ) {
     return preg_match( '/^[a-f0-9]{64}$/D', (string) $key ) ? hash( 'sha256', $key ) : '';
 }
 
+// The legacy order store ignores wc_get_orders()'s HPOS-only meta_query.
+// Apply both constraints before WordPress limits the result to one attempt.
+add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', static function ( $query, $vars ) {
+    if ( isset( $vars['ministore_order_meta'] ) ) {
+        $query['meta_query'][] = $vars['ministore_order_meta'];
+    }
+    return $query;
+}, 10, 2 );
+
 function ministore_orders( $owner, $attempt = '' ) {
     $meta = array( array( 'key' => '_mini_owner', 'value' => $owner ) );
     if ( $attempt ) {
         $meta[] = array( 'key' => '_mini_attempt', 'value' => $attempt );
     }
+    $meta_key = OrderUtil::custom_orders_table_usage_is_enabled() ? 'meta_query' : 'ministore_order_meta';
     return wc_get_orders( array(
         'type' => 'shop_order', 'limit' => $attempt ? 1 : -1,
         'status' => array_diff( array_keys( wc_get_order_statuses() ), array( 'wc-checkout-draft' ) ),
-        'meta_query' => $meta,
+        $meta_key => $meta,
     ) );
 }
 
