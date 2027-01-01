@@ -1,6 +1,6 @@
 <?php
-if ( 'local' !== wp_get_environment_type() || 'http://localhost:8898' !== home_url() || ! defined( 'WC_VERSION' ) ) {
-    WP_CLI::error( 'Expected local MiniStore WooCommerce on localhost:8898.' );
+if ( 'local' !== wp_get_environment_type() || ! ministore_local_shop() || ! defined( 'WC_VERSION' ) ) {
+    WP_CLI::error( 'Expected local MiniStore WooCommerce.' );
 }
 
 if ( ! get_option( 'ministore_fixture_v1' ) ) {

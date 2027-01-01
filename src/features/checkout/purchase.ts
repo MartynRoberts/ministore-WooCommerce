@@ -1,4 +1,6 @@
+import { wooInternal } from "@/lib/woo-url";
 import "server-only";
+import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { basketReviewKey } from "@/features/basket/utils/basket";
 import { checkoutCart } from "@/features/shop/cart";
@@ -7,10 +9,16 @@ import { getShopStore } from "@/lib/database/shop-store";
 import { CheckoutValidationError, parseCustomer } from "./utils/checkout";
 
 export function cardSandbox() {
-  const session = process.env.MINISTORE_STRIPE_SESSION;
-  const key = process.env.MINISTORE_STRIPE_PUBLIC;
+  let session = process.env.MINISTORE_STRIPE_SESSION;
+  let key = process.env.MINISTORE_STRIPE_PUBLIC;
+  let expires = Number(process.env.MINISTORE_STRIPE_EXPIRES);
+  if (process.env.MINISTORE_SANDBOX_FILE) {
+    try {
+      ({ session, key, expires } = JSON.parse(readFileSync(process.env.MINISTORE_SANDBOX_FILE, "utf8")));
+    } catch { return; }
+  }
   if (session && /^[a-f0-9]{64}$/.test(session) && key && /^pk_test_[a-zA-Z0-9]+$/.test(key)
-      && Number(process.env.MINISTORE_STRIPE_EXPIRES) > Date.now()) return { session, key };
+      && expires > Date.now()) return { session, key };
 }
 
 export async function purchase(session: string, form: FormData) {
@@ -57,7 +65,7 @@ export async function purchase(session: string, form: FormData) {
   let confirmation: { id: string; clientSecret: string; nonce: string } | undefined;
   let rejected = false;
   try {
-    const response = await fetch("http://127.0.0.1:8898/wp-json/wc/store/v1/checkout", {
+    const response = await fetch(wooInternal + "/wp-json/wc/store/v1/checkout", {
       method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(60000),
       headers: {
         ...ownerHeaders(session), ...(sandbox && { "X-Ministore-Sandbox": sandbox.session }), "Cart-Token": token, "X-Mini-Attempt": attempt,

@@ -8,6 +8,12 @@ guest orders to WooCommerce. Cash on delivery is the default. The
 [opt-in storefront](#stripe-test-cards-at-checkout) also accepts Stripe test cards. No money is taken or goods
 shipped. Use fictional delivery details only.
 
+## Unified HTTPS development
+
+Run `npm run stack` to build and start a separate, persistent Compose shop.
+See [local DNS, certificate trust, sandbox checkout and tests](docs/local-stack.md).
+This leaves the existing wp-env shop on 8898 available.
+
 ## Local WooCommerce development
 
 Use this clone only, Docker Desktop with Linux containers and Compose, Node

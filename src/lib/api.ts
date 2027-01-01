@@ -1,8 +1,9 @@
+import { wooInternal } from "@/lib/woo-url";
 import "server-only";
 import { cache } from "react";
 import { wooProduct, wooReviews } from "./woo";
 
-const base = "http://127.0.0.1:8898/wp-json/wc/store/v1/products";
+const base = wooInternal + "/wp-json/wc/store/v1/products";
 async function request(path: string) {
   const response = await fetch(base + path, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
@@ -44,7 +45,7 @@ export async function freshProducts() {
 // must never return the previous prices. Checkout always calls freshProducts.
 let catalogue: { revision: string; expires: number; products: ReturnType<typeof freshProducts> } | undefined;
 const getProducts = cache(async () => {
-  const response = await fetch("http://127.0.0.1:8898/wp-content/uploads/ministore-revision.txt", {
+  const response = await fetch(wooInternal + "/wp-content/uploads/ministore-revision.txt", {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000),
   });
   if (response.status === 404) return freshProducts(); // WordPress initialises the marker on its first request.

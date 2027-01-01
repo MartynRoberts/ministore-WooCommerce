@@ -1,0 +1,12 @@
+ministore.local {
+	tls internal
+	request_header -X-Ministore-Sandbox
+	redir /wp-admin /wp-admin/ 308
+	@wp path /wp-admin/* /wp-login.php /wp-content/* /wp-includes/* /wp-json /wp-json/* /wp-cron.php
+	handle @wp {
+		reverse_proxy wordpress:80
+	}
+	handle {
+		reverse_proxy storefront:3000
+	}
+}

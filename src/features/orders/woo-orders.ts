@@ -1,3 +1,4 @@
+import { wooInternal } from "@/lib/woo-url";
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -32,7 +33,7 @@ export function ownerHeaders(session: string) {
 }
 
 export async function wooOrders(session: string, cancel?: string) {
-  const response = await fetch("http://127.0.0.1:8898/wp-json/ministore/v1/orders", {
+  const response = await fetch(wooInternal + "/wp-json/ministore/v1/orders", {
     method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000),
     headers: ownerHeaders(session), body: JSON.stringify({ cancel }),
   });

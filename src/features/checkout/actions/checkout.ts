@@ -1,5 +1,6 @@
 "use server";
 
+import { wooInternal } from "@/lib/woo-url";
 import { basketReviewKey } from "@/features/basket/utils/basket";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -54,7 +55,7 @@ export async function confirmCard(id: string, intent: string, nonce: string) {
   if (!order) redirect("/orders");
   if (order.status === "pending") {
     try {
-      const response = await fetch("http://127.0.0.1:8898/?wc-ajax=wc_stripe_update_order_status", {
+      const response = await fetch(wooInternal + "/?wc-ajax=wc_stripe_update_order_status", {
         method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000),
         headers: { "X-Ministore-Sandbox": sandbox.session },
         body: new URLSearchParams({ order_id: id, intent_id: intent, _ajax_nonce: nonce }),

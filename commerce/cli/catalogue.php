@@ -1,5 +1,5 @@
 <?php
-if ( 'local' !== wp_get_environment_type() || 'http://localhost:8898' !== home_url()
+if ( 'local' !== wp_get_environment_type() || ! ministore_local_shop()
     || ! get_option( 'ministore_fixture_v1' ) || 'GBP' !== get_woocommerce_currency() || 2 !== wc_get_price_decimals() ) {
     WP_CLI::error( 'Expected initialised local MiniStore GBP fixture.' );
 }

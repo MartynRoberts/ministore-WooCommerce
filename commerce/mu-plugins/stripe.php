@@ -7,8 +7,8 @@ defined( 'ABSPATH' ) || exit;
 // Only the sandbox runner knows this single-session capability. Ignore ordinary browser requests.
 $session = $_SERVER['HTTP_X_MINISTORE_SANDBOX'] ?? '';
 if ( preg_match( '/^[a-f0-9]{64}$/D', $session ) && 'local' === wp_get_environment_type()
-    && 'http://localhost:8898' === home_url() && ! defined( 'WP_ACCESSIBLE_HOSTS' ) ) {
-    $file = '/tmp/ministore-' . $session;
+    && ministore_local_shop() && ! defined( 'WP_ACCESSIBLE_HOSTS' ) ) {
+    $file = ( 'https://ministore.local' === home_url() ? '/run/gateway/' : '/tmp/' ) . 'ministore-' . $session;
     $keys = is_file( $file ) ? json_decode( file_get_contents( $file ), true ) : null;
     if ( ( $keys['expires'] ?? 0 ) > time() && preg_match( '/^sk_test_[a-zA-Z0-9]+$/D', $keys['secret'] )
         && preg_match( '/^pk_test_[a-zA-Z0-9]+$/D', $keys['publishable'] )

@@ -628,3 +628,21 @@ Cart-Token after authentication. MiniStore now detaches the submitted
 cart while retaining the attempt for reconciliation. The two refunds
 did not restock product 1. Interrupted authentication can still leave
 a pending order and stock hold. Check Woo and Stripe before retrying.
+
+## Unified local Compose stack on 1 January 2027
+
+The [HTTPS setup](local-stack.md) ran alongside the original wp-env shop.
+WordPress 7.2, PHP 8.3.38 and WooCommerce 11.4.2 passed the local fixture,
+mail and isolation checks. Chromium used the exported Caddy CA and a test
+hostname mapping. Both COD-only and Stripe-enabled runs reached checkout
+and authenticated in WordPress. A stop/start retained the browser basket,
+admin login, completed fixture order ID and status, and upload checksum.
+A temporary basket text change appeared through Fast Refresh without a
+page navigation and was restored.
+
+Stripe CLI 1.57.0 connected to the sandbox. The relay rejected a modified
+body and a signed live-flagged event. Woo returned 200 for a signed
+synthetic payment failure. No card transaction, 3DS or refund was submitted
+in this stack. The earlier wp-env payment results above are separate.
+The stack was returned to COD mode. Lint, TypeScript, 50 server tests and
+31 component tests passed.
