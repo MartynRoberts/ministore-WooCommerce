@@ -40,8 +40,9 @@ if (action === "photos") {
   await importPhotos();
 } else if (action === "stop") {
   compose(["--profile", "sandbox", "stop"]);
-} else if (action === "start" || action === "stripe") {
-  if (action === "stripe" && !existsSync(".data/commerce/stripe.env")) throw Error("Missing private stripe.env");
+} else if (["start", "stripe", "cod"].includes(action)) {
+  const tryStripe = action !== "cod" && existsSync(".data/commerce/stripe.env");
+  if (action === "stripe" && !tryStripe) throw Error("Missing private stripe.env");
   compose(["--profile", "sandbox", "stop", "stripe"]);
   mkdirSync(state + "/mail", { recursive: true });
   password("database");
@@ -69,7 +70,14 @@ if (action === "photos") {
     await importPhotos();
   }
   compose(["up", "-d", "--wait", "caddy"]);
-  if (action === "stripe") compose(["up", "-d", "--build", "--wait", "stripe"]);
+  // Only the listener reads the keys. Wait for it to authenticate before advertising cards.
+  const cards = tryStripe && compose(["up", "-d", "--build", "--wait", "stripe"], undefined, false, true) === 0;
+  if (tryStripe && !cards) {
+    compose(["--profile", "sandbox", "stop", "stripe"]);
+    if (action === "stripe") throw Error("Stripe sandbox failed to start");
+    console.warn("Stripe sandbox unavailable. Check test keys and connectivity. Run npm run stack to retry.");
+  }
+  console.log(cards ? "Checkout supports cash on delivery and Stripe test cards." : "Checkout supports cash on delivery only.");
   compose(["cp", "caddy:/data/caddy/pki/authorities/local/root.crt", state + "/root.crt"]);
   const addresses = await lookup("ministore.local", { all: true }).catch(() => []);
   if (!addresses.length || addresses.some(({ address }) => address !== "127.0.0.1")) {
@@ -77,4 +85,4 @@ if (action === "photos") {
   }
   console.log("For first-time DNS and HTTPS certificate setup, see docs/local-stack.md.");
   console.log("https://ministore.local and https://ministore.local/wp-admin/");
-} else throw Error("Use start, photos, stop or stripe");
+} else throw Error("Use start, stripe, cod, photos or stop");

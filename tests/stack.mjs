@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { connect } from "node:tls";
 import { once } from "node:events";
@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 import { chromium } from "playwright";
 
 const baseURL = "https://ministore.local";
+const mode = process.argv.includes("--cod") ? "cod" : process.argv.includes("--stripe") ? "stripe" : "start";
+const expectCards = mode === "stripe" || (mode === "start" && existsSync(".data/commerce/stripe.env"));
 const socket = connect({ host: "127.0.0.1", port: 443, servername: "ministore.local",
   ca: readFileSync(".data/unified/root.crt") });
 await once(socket, "secureConnect");
@@ -32,7 +34,7 @@ try {
   const checkout = page.getByRole("button", { name: "Continue to checkout" });
   await checkout.click();
   await page.locator("#name").waitFor();
-  assert.equal(await page.getByLabel("Stripe test card").count(), Number(process.argv.includes("--stripe")));
+  assert.equal(await page.getByLabel("Stripe test card").count(), Number(expectCards));
   console.log("Trusted HTTPS, basket and checkout methods OK");
   const staff = await browser.newPage({ baseURL });
   await staff.goto("/wp-admin/");
@@ -53,7 +55,7 @@ try {
     const before = snapshot();
     const run = (...args) => execFileSync(process.execPath, ["commerce/stack/run.mjs", ...args], { stdio: "inherit" });
     run("stop");
-    run("start");
+    run(mode);
     assert.equal(snapshot(), before);
     await page.goto("/basket");
     await checkout.waitFor();

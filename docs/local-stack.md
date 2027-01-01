@@ -35,7 +35,8 @@ password in `.data/unified/admin-password`, or `store-editor` and
 
 ## Everyday use
 
-- `npm run stack` starts or resumes the shop with cash on delivery only.
+- `npm run stack` starts or resumes the shop with cash on delivery and
+  automatically enables Stripe test cards when the sandbox is ready.
   Source and public files are mounted read-only into Next dev. Webpack polls
   for host edits and Caddy proxies Fast Refresh. Repeat startup after
   dependency or image changes.
@@ -74,7 +75,13 @@ STRIPE_PUBLISHABLE_KEY=pk_test_REPLACE
 STRIPE_SECRET_KEY=sk_test_REPLACE
 ```
 
-Run `npm run stack -- stripe`. The containerized CLI listens until stopped.
+Run `npm run stack`. If the file is missing, checkout offers cash on delivery
+only. If the file exists but the listener fails to start, the wrapper warns
+and keeps cash on delivery available. Correct the keys or connection and
+rerun the command. Use `npm run stack -- stripe` to require a working sandbox
+and fail startup checks if it is unavailable.
+
+The containerized CLI listens until stopped.
 There is no 15-minute storefront timer. The listener checks test prefixes,
 verifies signed test events and forwards the original bytes and signature
 for payment success, failure and refunds to Woo. Only the listener mounts
@@ -87,17 +94,18 @@ confirmation and refunds. Avoid using the older sandbox runner concurrently.
 Choose **Stripe test card** at checkout. Use 4242 4242 4242 4242 with a
 future expiry and fictional CVC. Sandbox purchases affect local stock.
 Check Orders and Stripe before retrying an interrupted transaction.
-Run `npm run stack` to turn cards off. The original timed wp-env runner
+Run `npm run stack -- cod` to turn cards off for this run. The original timed wp-env runner
 remains available separately.
 
 ## Verification
 
 Install host dependencies with `npm ci` and `npx playwright install chromium`.
-Run `node tests/stack.mjs` in default mode or append `--stripe` in sandbox
-mode. The browser test checks Caddy's certificate against the exported CA,
+Run `node tests/stack.mjs`. It expects cards when the test key file exists.
+Append `--cod` for cash-only or fallback mode, or `--stripe` to require cards.
+The browser test checks Caddy's certificate against the exported CA,
 maps the hostname for Chromium, checks that product 1 displays a decoded
 WooCommerce photo, adds it to the basket and opens checkout and admin.
-Append `--restart` to stop and restart this stack in COD mode and check the
+Append `--restart` to stop and restart this stack in the selected mode and check the
 basket, admin session, seeded completed order and placeholder file. Avoid
 concurrent edits during that test. No purchase is submitted.
 
