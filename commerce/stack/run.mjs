@@ -25,7 +25,20 @@ function password(name) {
   if (!existsSync(file)) writeFileSync(file, randomBytes(24).toString("hex"), { mode: 0o600, flag: "wx" });
   return readFileSync(file, "utf8").trim();
 }
-if (action === "stop") {
+async function importPhotos() {
+  // Use the storefront's Linux dependencies for WebP validation, even on a clean host.
+  mkdirSync("commerce/cli/media", { recursive: true });
+  compose(["run", "--rm", "--no-deps", "-T",
+    "-v", "./commerce:/app/commerce:ro", "-v", "./commerce/cli/media:/app/commerce/cli/media",
+    "storefront", "node", "commerce/stack/photos.mjs"]);
+  const report = JSON.parse(fixture("catalogue", JSON.stringify({ rows, seed: false, photos: true }), true));
+  const remaining = report.products.filter(p => p.images[0] === report.placeholder);
+  console.log(report.products.length, "products checked,", remaining.length, "featured placeholders remaining.");
+  compose(wp("option", "update", "ministore_stack_photos_v1", "1"));
+}
+if (action === "photos") {
+  await importPhotos();
+} else if (action === "stop") {
   compose(["--profile", "sandbox", "stop"]);
 } else if (action === "start" || action === "stripe") {
   if (action === "stripe" && !existsSync(".data/commerce/stripe.env")) throw Error("Missing private stripe.env");
@@ -52,6 +65,9 @@ if (action === "stop") {
     }));
     compose(wp("option", "add", "ministore_stack_ready", "1"));
   }
+  if (compose(wp("option", "get", "ministore_stack_photos_v1"), undefined, true, true) !== 0) {
+    await importPhotos();
+  }
   compose(["up", "-d", "--wait", "caddy"]);
   if (action === "stripe") compose(["up", "-d", "--build", "--wait", "stripe"]);
   compose(["cp", "caddy:/data/caddy/pki/authorities/local/root.crt", state + "/root.crt"]);
@@ -61,4 +77,4 @@ if (action === "stop") {
   }
   console.log("For first-time DNS and HTTPS certificate setup, see docs/local-stack.md.");
   console.log("https://ministore.local and https://ministore.local/wp-admin/");
-} else throw Error("Use start, stop or stripe");
+} else throw Error("Use start, photos, stop or stripe");
