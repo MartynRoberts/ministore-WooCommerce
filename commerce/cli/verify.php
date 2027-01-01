@@ -6,7 +6,7 @@ function ministore_check( $condition, $label ) {
     WP_CLI::log( $label . ' OK' );
 }
 
-ministore_check( get_option( 'ministore_fixture_v1' ) && 'http://localhost:8898' === home_url(), 'Local fixture' );
+ministore_check( get_option( 'ministore_fixture_v1' ) && ministore_local_shop(), 'Local fixture' );
 ministore_check( '7.2' === get_bloginfo( 'version' ) && '11.4.2' === WC_VERSION && str_starts_with( PHP_VERSION, '8.3.' ), 'WordPress 7.2, WooCommerce 11.4.2, PHP ' . PHP_VERSION );
 ministore_check( get_option( 'permalink_structure' ), 'Pretty permalinks' );
 foreach ( array( 'shop', 'cart', 'checkout', 'myaccount' ) as $page ) {

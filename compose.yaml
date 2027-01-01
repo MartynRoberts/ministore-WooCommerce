@@ -1,0 +1,114 @@
+name: ministore-unified
+x-wp: &wp
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: ministore
+  WORDPRESS_DB_NAME: ministore
+  WORDPRESS_DB_PASSWORD_FILE: /run/secrets/database
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('WP_HOME', 'https://ministore.local');
+    define('WP_SITEURL', WP_HOME);
+    define('WP_HTTP_BLOCK_EXTERNAL', true);
+    define('DISALLOW_FILE_MODS', true);
+    define('AUTOMATIC_UPDATER_DISABLED', true);
+    define('WP_DEBUG_DISPLAY', false);
+    $$_SERVER['HTTPS'] = 'on';
+    $$_SERVER['HTTP_HOST'] = 'ministore.local';
+services:
+  db:
+    image: mariadb@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
+    environment:
+      MARIADB_DATABASE: ministore
+      MARIADB_USER: ministore
+      MARIADB_PASSWORD_FILE: /run/secrets/database
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/root
+    secrets: [database, root]
+    volumes: [database:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+  wordpress:
+    build: {context: ., dockerfile: commerce/stack/Dockerfile, target: shop}
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *wp
+    secrets: [database]
+    tmpfs: [/tmp]
+    volumes:
+      - shop:/var/www/html
+      - gateway:/run/gateway:ro
+      - ./commerce/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ./commerce/sme-core:/var/www/html/wp-content/plugins/sme-core:ro
+      - ./commerce/local.ini:/usr/local/etc/php/conf.d/zz-ministore.ini:ro
+      - ./.data/unified/mail:/ministore-mail
+    healthcheck:
+      test: ["CMD-SHELL", "test -s wp-config.php && curl -fsS http://localhost/wp-includes/js/jquery/jquery.min.js >/dev/null"]
+      interval: 3s
+      retries: 40
+  cli:
+    image: wordpress:cli-php8.3@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c
+    user: "33:33"
+    depends_on:
+      wordpress: {condition: service_healthy}
+    environment: *wp
+    secrets: [database]
+    entrypoint: ["sleep", "infinity"]
+    volumes_from: [wordpress]
+    volumes:
+      - ./public:/ministore-public:ro
+      - ./commerce/cli:/ministore-cli:ro
+  storefront:
+    build: {context: ., dockerfile: commerce/stack/Dockerfile, target: storefront}
+    environment:
+      NEXT_PUBLIC_SITE_URL: https://ministore.local
+      WOO_PUBLIC_URL: https://ministore.local
+      WOO_INTERNAL_URL: http://wordpress
+      MINISTORE_DB_PATH: /sessions/shop.sqlite
+      WATCHPACK_POLLING: "1000"
+      MINISTORE_SANDBOX_FILE: /run/card/access
+      NEXT_TELEMETRY_DISABLED: "1"
+    tmpfs: [/tmp]
+    volumes:
+      - sessions:/sessions
+      - card:/run/card:ro
+      - ./src:/app/src:ro
+      - ./public:/app/public:ro
+      - ./next.config.ts:/app/next.config.ts:ro
+  stripe:
+    profiles: [sandbox]
+    build: {context: ., dockerfile: commerce/stack/Dockerfile, target: listener}
+    secrets: [stripe]
+    volumes:
+      - ./commerce/stack/listener.mjs:/listener.mjs:ro
+      - gateway:/run/gateway
+      - card:/run/card
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/card/access"]
+      interval: 3s
+      retries: 15
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 2s
+      retries: 20
+    volumes:
+      - ./commerce/stack/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  database:
+  shop:
+  sessions:
+  certificates:
+  gateway: &volatile
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m"}
+  card: *volatile
+secrets:
+  stripe:
+    file: ./.data/commerce/stripe.env
+  database:
+    file: ./.data/unified/database
+  root:
+    file: ./.data/unified/root

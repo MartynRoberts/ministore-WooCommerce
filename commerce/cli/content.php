@@ -1,5 +1,5 @@
 <?php
-if ( ! get_option( 'ministore_fixture_v1' ) || 'http://localhost:8898' !== home_url() || ! defined( 'SMECore\BUSINESS_OPTION' ) ) {
+if ( ! get_option( 'ministore_fixture_v1' ) || ! ministore_local_shop() || ! defined( 'SMECore\BUSINESS_OPTION' ) ) {
     WP_CLI::error( 'Expected MiniStore with SME Core.' );
 }
 $input = json_decode( stream_get_contents( STDIN ), true, 512, JSON_THROW_ON_ERROR );

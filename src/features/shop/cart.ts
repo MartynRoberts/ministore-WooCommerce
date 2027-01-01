@@ -1,3 +1,4 @@
+import { wooInternal } from "@/lib/woo-url";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { api } from "@/lib/api";
 import { getShopStore } from "@/lib/database/shop-store";
 import { getVariants, isDeliveryMethod, MAX_QUANTITY, type BasketQuote, type DeliveryMethod, type ShopSession } from "@/features/basket/utils/basket";
 
-const endpoint = "http://127.0.0.1:8898/wp-json/wc/store/v1/cart";
+const endpoint = wooInternal + "/wp-json/wc/store/v1/cart";
 const pence = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().nonnegative());
 const currency = { currency_code: z.literal("GBP"), currency_minor_unit: z.literal(2) };
 const schema = z.object({

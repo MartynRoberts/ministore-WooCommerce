@@ -17,7 +17,8 @@ async function sessionId(create = false) {
   if (validSessionId(id)) return id;
   if (!create) return null;
   const next = randomBytes(32).toString("hex");
-  jar.set(COOKIE_NAME, next, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  const secure = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://");
+  jar.set(COOKIE_NAME, next, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 30 });
   return next;
 }
 export async function getShopSession(): Promise<ShopSession> {

@@ -1,3 +1,4 @@
+import { wooInternal } from "@/lib/woo-url";
 import "server-only";
 import { z } from "zod";
 import defaults from "@/data/home.json";
@@ -65,7 +66,7 @@ export function parseContent(input: unknown) {
 export async function getContent() {
   try {
     const response = await fetch(
-      "http://127.0.0.1:8898/wp-json/ministore/v1/content",
+      wooInternal + "/wp-json/ministore/v1/content",
       {
         cache: "no-store",
         redirect: "error",

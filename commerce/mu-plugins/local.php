@@ -29,3 +29,7 @@ add_filter( 'woocommerce_package_rates', static function ( $rates, $package ) {
     return $rates;
 }, 10, 2 );
 add_filter( 'woocommerce_admin_features', static fn( $features ) => array_diff( $features, array( 'remote-inbox-notifications', 'remote-free-extensions', 'marketing' ) ) );
+
+function ministore_local_shop() {
+    return 'local' === wp_get_environment_type() && in_array( home_url(), array( 'http://localhost:8898', 'https://ministore.local' ), true );
+}

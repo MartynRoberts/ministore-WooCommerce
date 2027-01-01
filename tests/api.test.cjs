@@ -10,7 +10,7 @@ function load(path, imports = {}, fetch) {
   const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
-  vm.runInNewContext(code, { exports, require: (id) => imports[id], fetch, AbortSignal, URLSearchParams, console: { error() {} } });
+  vm.runInNewContext(code, { exports, require: id => id === '@/lib/woo-url' ? { wooInternal: 'http://127.0.0.1:8898', wooPublic: 'http://localhost:8898' } : imports[id], fetch, AbortSignal, URLSearchParams, console: { error() {} } });
   return exports;
 }
 const adapter = load('src/lib/products.ts');

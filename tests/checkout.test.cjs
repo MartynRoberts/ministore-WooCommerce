@@ -7,7 +7,7 @@ const ts = require('typescript');
 function load(file, imports = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { exports, require: id => id === 'server-only' ? {} : id in imports ? imports[id] : require(id), process, console, Error, FormData, AbortSignal, ...globals });
+    { exports, require: id => id === '@/lib/woo-url' ? { wooInternal: 'http://127.0.0.1:8898', wooPublic: 'http://localhost:8898' } : id === 'server-only' ? {} : id in imports ? imports[id] : require(id), process, console, Error, FormData, AbortSignal, ...globals });
   return exports;
 }
 const basket = load('src/features/basket/utils/basket.ts');

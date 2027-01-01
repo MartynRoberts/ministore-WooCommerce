@@ -1,3 +1,4 @@
+import { wooPublic } from "@/lib/woo-url";
 import { decodeHTML } from "entities";
 import { z } from "zod";
 import { normaliseProduct } from "./products";
@@ -37,7 +38,8 @@ export function wooProduct(input: unknown) {
     throw new Error("Invalid WooCommerce sizes");
   }
   const images = p.images.flatMap(({ src }) => {
-    const match = /^http:\/\/localhost:8898\/wp-content\/uploads\/([\w/-]+\.(?:webp|png|jpe?g|gif|avif))$/i.exec(src);
+    if (!src.startsWith(wooPublic + "/")) return [];
+    const match = /^\/wp-content\/uploads\/([\w/-]+\.(?:webp|png|jpe?g|gif|avif))$/i.exec(src.slice(wooPublic.length));
     return match ? ["/woo-media/" + match[1]] : [];
   });
   const { price, regular_price: regular, currency_minor_unit } = p.prices;
