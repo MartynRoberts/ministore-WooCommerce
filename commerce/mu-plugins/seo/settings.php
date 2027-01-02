@@ -207,6 +207,9 @@ function screen() {
     $tab = sanitize_key( $_GET['section'] ?? 'overview' );
     $options = get_option( OPTION, [] );
     echo '<div class="wrap" style="max-width:780px"><h1>Storefront SEO</h1>';
+    if (function_exists('MiniInsights\url') && current_user_can('view_website_insights') && \MiniInsights\allow('search')) {
+        echo '<p><a href="'.esc_url(\MiniInsights\url('search')).'">View search performance</a></p>';
+    }
     settings_errors( OPTION );
     if ( isset( $_GET['saved'] ) && empty( $_POST ) ) {
         echo '<div class="notice notice-success"><p>Settings saved.</p></div>';

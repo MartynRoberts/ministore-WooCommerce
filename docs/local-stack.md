@@ -137,3 +137,7 @@ Get-Content tests/stack-webhook.mjs -Raw | docker compose -p ministore-unified e
 ## Search visibility
 
 Local WordPress and Next remain excluded. An empty /sitemap.xml is expected. Use [the SEO checks](seo.md) to verify the public response and [the editor guide](seo-guide.md) to review settings. No plugin installation or seed is required.
+
+## Reporting
+
+The existing MU plugin mount includes Website Insights. After startup open [Overview](https://ministore.local/wp-admin/admin.php?page=website-insights) to populate dashboard caches. Local HTTP blocks and captured mail remain enabled. See [simulation, permissions and checks](website-insights.md).

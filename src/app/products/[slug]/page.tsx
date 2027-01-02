@@ -1,3 +1,4 @@
+import ViewEvent from "@/app/_components/ViewEvent";
 import { notFound } from "next/navigation";
 import { api } from "@/lib/api";
 import ProductDetailView from "@/features/products/components/ProductDetailView";
@@ -24,6 +25,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const product = { ...record, reviews };
   const size = (await searchParams).size;
   return <>
+    <ViewEvent name="product_view" productId={product.id} />
     <SearchGraph store={store} page={detail(product)} />
     <ProductDetailView product={product} initialSize={size} recommendations={rankRecommendations(product, products)} />
   </>;

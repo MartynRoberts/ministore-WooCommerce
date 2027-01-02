@@ -1,0 +1,22 @@
+.wi .wi-grid {grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr))}
+.wi .wi-grid .sme-card {padding:18px;min-width:0}
+.wi .mi-scroll {overflow:auto;max-width:100%}
+.wi .mi-scroll td {vertical-align:middle;white-space:nowrap}
+.wi .mi-scroll td:first-child {white-space:normal;min-width:110px}
+.wi .mi-scroll i {display:block;height:4px;background:var(--sme-accent);margin-top:4px;border-radius:4px}
+.wi #mi-pages {display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.wi pre {white-space:pre-wrap}
+.wi section {margin-block:16px;min-width:0}
+.wi .sme-nav {flex-wrap:wrap}
+.wi :focus-visible {outline:2px solid var(--sme-link);outline-offset:2px}
+.wi details {margin-top:12px}
+.wi summary {cursor:pointer}
+.wi [hidden] {display:none!important}
+.wi th button {white-space:nowrap}
+.wi .wi-range label {min-width:0}
+.wi .mi-scroll th {width:auto}
+.wi .mi-scroll table {table-layout:auto}
+.wi .mi-scroll:has(th:nth-child(8)) table {min-width:1050px}
+@media(max-width:480px){.wi .wi-range label{width:100%}.wi .sme-trend-controls{flex-wrap:wrap}.wi .sme-trend-controls select{max-width:100%}}
+
+.wi td img {vertical-align:middle;margin-right:8px;border-radius:4px}

@@ -5,15 +5,19 @@ export default function UmamiAnalytics() {
   if (!websiteId) return null;
 
   return (
-    <Script
-      id="umami-analytics"
-      src={process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL ?? "https://cloud.umami.is/script.js"}
-      data-website-id={websiteId}
-      data-performance="true"
-      data-exclude-search="true"
-      data-exclude-hash="true"
-      data-do-not-track="true"
-      strategy="afterInteractive"
-    />
+    <>
+      <Script id="ministore-analytics-privacy" strategy="beforeInteractive" src="/analytics-privacy.js" />
+      <Script
+        data-before-send="miniStoreBeforeSend"
+        id="umami-analytics"
+        src={process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL ?? "https://cloud.umami.is/script.js"}
+        data-website-id={websiteId}
+        data-performance="true"
+        data-exclude-search="true"
+        data-exclude-hash="true"
+        data-do-not-track="true"
+        strategy="afterInteractive"
+      />
+    </>
   );
 }

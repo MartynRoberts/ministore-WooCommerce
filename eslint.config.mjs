@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".data/**",
     "commerce/sme-core/**",
+    "commerce/mu-plugins/insights/upstream/**",
     "out/**",
     "build/**",
     "coverage/**",

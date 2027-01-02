@@ -130,6 +130,7 @@ export default function CheckoutForm({ quote, stripeKey }: { quote: BasketQuote;
     }
     const result = await placeOrder({}, form);
     if (!result.confirmation) return result;
+    trackEvent("payment_initiated");
     const { id, clientSecret, nonce } = result.confirmation;
     let intent;
     try {

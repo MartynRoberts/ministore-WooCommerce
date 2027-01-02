@@ -8,6 +8,10 @@ declare global {
 
 export function trackEvent(eventName: string, data?: AnalyticsData) {
   if (typeof window === "undefined" || !window.umami) return false;
-  window.umami.track(eventName, data);
-  return true;
+  try {
+    void Promise.resolve(window.umami.track(eventName, data)).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -731,3 +731,7 @@ MiniStore is intentionally a focused commerce simulator. It demonstrates the
 application boundaries and failure handling expected in a larger ecommerce
 platform without pretending that a portfolio deployment provides live payment,
 warehouse, identity, tax, or fulfilment services.
+
+## Website Insights
+
+Open **Website Insights** under Dashboard for visitor, shop and search reports. The approved local fixtures show labelled simulated traffic alongside real local WooCommerce records. See the [owner guide](docs/insights-guide.md) and [setup, calculations and screenshots](docs/website-insights.md).
