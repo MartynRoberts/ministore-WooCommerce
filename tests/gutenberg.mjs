@@ -9,6 +9,8 @@ const wp = (...args) => execFileSync("docker", [
 const id = Number(wp("option", "get", "ministore_home_page"));
 assert.ok(id > 0);
 const original = wp("post", "get", String(id), "--field=post_content");
+// Core restores metadata after saving post_content. Snapshot both before editing.
+wp("eval", "wp_save_post_revision(" + id + ");");
 const revisions = JSON.parse(wp("post", "list", "--post_type=revision",
   "--post_parent=" + id, "--fields=ID,post_name,post_content", "--format=json"));
 const revision = revisions.find(r => !r.post_name.includes("autosave") && r.post_content === original);
@@ -21,6 +23,11 @@ const options = {
 const page = await browser.newPage(options);
 const visitor = await browser.newPage(options);
 const errors = [];
+page.on("response", async response => {
+  if (response.status() >= 400 && response.url().includes("/wp-json/wp/v2/pages/")) {
+    console.error(response.status(), (await response.json()).code);
+  }
+});
 page.on("pageerror", error => errors.push(error.message));
 page.on("console", message => {
   if (message.type() === "error") errors.push(message.text());
@@ -28,6 +35,9 @@ page.on("console", message => {
 page.setDefaultTimeout(45000);
 const read = async () => (await visitor.request.get("/wp-json/ministore/v1/content")).json();
 const before = await read();
+const searchTitle = "Temporary Home SEO";
+const seo = async () => (await visitor.request.get("/wp-json/ministore/v1/seo")).json();
+const originalSeo = await seo();
 const marker = "Gutenberg temporary preview";
 let publishing = false;
 try {
@@ -58,6 +68,13 @@ try {
     await page.waitForTimeout(800);
     await page.screenshot({ path: ".data/stage2/" + name + ".png" });
   };
+  const panel = page.getByRole("button", { name: "Search appearance" });
+  if (await panel.getAttribute("aria-expanded") !== "true") await panel.click();
+  const title = page.getByLabel("SEO title", { exact: true });
+  await title.fill(searchTitle);
+  await title.blur();
+  assert.equal(await page.getByText("Exclude from search and sitemap").count(), 0);
+  await page.screenshot({ path: ".data/stage3/home.png" });
   await tag.click();
   await shot("hero", ".mini-hero");
   await canvas.locator(".mini-hero .mini-replace").click();
@@ -101,6 +118,8 @@ try {
   await preview.waitForURL("**/home-preview");
   await preview.getByText(marker, { exact: true }).waitFor();
   await preview.getByText("Temporary promotion", { exact: true }).waitFor();
+  await preview.waitForFunction(title => document.title === title, searchTitle);
+  assert.deepEqual(await seo(), originalSeo);
   assert.match((await preview.reload()).headers()["cache-control"], /no-store/);
   assert.match(await preview.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
   assert.equal((await visitor.request.get("/home-preview")).status(), 404);
@@ -110,7 +129,9 @@ try {
   publishing = true;
   await page.evaluate(() => window.wp.data.dispatch("core/editor").savePost());
   assert.equal((await read()).home.tagline, marker);
+  assert.equal((await seo()).home.title, searchTitle);
   await visitor.goto("/");
+  await visitor.waitForFunction(title => document.title === title, searchTitle);
   await visitor.getByText(marker, { exact: true }).waitFor();
   wp("eval-file", "/ministore-cli/home.php");
   assert.equal((await read()).home.tagline, marker);
@@ -122,6 +143,7 @@ try {
       wp("eval", "echo wp_restore_post_revision(" + Number(revision.ID) + ");");
       assert.equal(wp("post", "get", String(id), "--field=post_content"), original);
       assert.deepEqual(await read(), before);
+      assert.deepEqual(await seo(), originalSeo);
       console.log("Original revision restored");
     }
   } finally {

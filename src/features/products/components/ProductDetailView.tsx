@@ -3,10 +3,10 @@ import type { Product } from "@/types";
 import { PageContainer } from "@/components/ui/Layout";
 import ProductInformation from "./ProductInformation";
 
-type Props = { product?: Product; recommendations?: Product[]; loading?: boolean };
+type Props = { initialSize?: string; product?: Product; recommendations?: Product[]; loading?: boolean };
 
-export default function ProductDetailView({ product, recommendations = [], loading = false }: Props) {
-  if (!loading && product) return <ProductInformation product={product} recommendations={recommendations} />;
+export default function ProductDetailView({ product, initialSize, recommendations = [], loading = false }: Props) {
+  if (!loading && product) return <ProductInformation initialSize={initialSize} product={product} recommendations={recommendations} />;
 
   return <PageContainer>
     <Skeleton className="mb-8 h-4 w-[220px] max-w-full" />

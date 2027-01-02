@@ -690,3 +690,10 @@ byte. See the [editing and recovery guide](homepage.md).
   (22,971 pixels, maximum channel difference 6/255). The saved crops
   showed no visible layout change. A full rerun matched all six widths
   exactly without changing code or comparison thresholds.
+
+### Stage 3 Headless SEO · 2027-01-01
+
+- Based on e86e2ac with both earlier stages verified. [Architecture and rollback](seo.md) and [administrator guide with screenshots](seo-guide.md). No starter or vendored SME Core edits.
+- Local checks passed for sidebar roles, Home preview, publishing, revisions, global save and clearing, Media Library, product and category save handlers, permissions and server-rendered routes. Restored the original Home and removed temporary overrides. Both local WordPress origins retain blog_public=0. Verified a local production Next build with wp-env on 8898. No reseed or checkout changes.
+- Lint, TypeScript, production build, 50 server and 37 Jest tests passed. No automated WCAG A/AA violations detected in the four tested SEO panels or product main region. One development sample measured 178 ms to first byte on the variable detail page. This is not a field performance benchmark. Chrome reported six legacy unload messages from WordPress TinyMCE.
+- Live checks used source IDs 1, 83, 4 and 2 for simple, size, sale and unavailable cases. The local catalogue had no reviewed products. Reviews, positive indexing, location and policy output were checked with isolated fixtures. Public validators and real crawler behaviour await an authorised public deployment.

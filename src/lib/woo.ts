@@ -10,8 +10,19 @@ const text = z.string().transform(value =>
   decodeHTML(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim()
 );
 const term = z.object({ name: text });
+export const seoImage = z.object({
+  url: z.string().regex(/^\/woo-media\/(?:[\w-]+\/)*[\w-][\w.-]*\.(?:jpe?g|png|webp)$/i),
+  width: id, height: id, alt: text,
+}).nullish().catch(null);
+const optional = text.optional().catch(undefined);
+export const seoFields = z.object({
+  title: optional, description: optional, socialTitle: optional, socialDescription: optional,
+  image: seoImage, hidden: z.boolean(),
+});
+const productSeo = seoFields.extend({ modified: z.iso.datetime({offset:true}).optional().catch(undefined), gtin: optional });
+
 const schema = z.object({
-  id, name: text, description: text, sku: z.string(),
+  id, name: text, description: text, short_description: optional, sku: z.string(),
   type: z.enum(["simple", "variable"]),
   categories: z.array(z.object({ slug: z.string().min(1) })).nonempty(),
   tags: z.array(term), brands: z.array(term),
@@ -24,8 +35,8 @@ const schema = z.object({
     price: amount, regular_price: amount,
   }),
   extensions: z.object({ ministore: z.object({
-    source: id, stock: units,
-    sizes: z.array(z.object({ id, label: z.enum(["S", "M", "L", "XL"]), stock: units, price: amount })),
+    seo: productSeo.nullish().catch(null), source: id, stock: units,
+    sizes: z.array(z.object({ id, sku: optional, gtin: optional, label: z.enum(["S", "M", "L", "XL"]), stock: units, price: amount })),
   }) }),
 });
 
@@ -53,6 +64,7 @@ export function wooProduct(input: unknown) {
       price: price / scale, discountPercentage: regular > price ? 100 * (regular - price) / regular : undefined,
       rating: p.review_count ? p.average_rating : undefined,
     }),
+    seo: p.extensions.ministore.seo, shortDescription: p.short_description, currency: p.prices.currency_code,
     wooId: p.id, regularPrice: regular / scale, reviewCount: p.review_count,
     stock: available ? stock : 0,
     sizes: sizes.map(size => ({ ...size, price: size.price / scale, stock: available ? size.stock : 0 })),

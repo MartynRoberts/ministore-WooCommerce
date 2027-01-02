@@ -11,9 +11,11 @@ import FavouriteButton from "@/features/favourites/components/FavouriteButton";
 
 export default function ProductActions({
   product,
+  initialSize,
   available = true,
 }: {
   product: BasketProduct;
+  initialSize?: string;
   available?: boolean;
 }) {
   const { addToBasket, toggleFavourite, favourites } = useShop();
@@ -22,7 +24,7 @@ export default function ProductActions({
   const variants = getVariants(product);
   const isClothing = variants.length > 1 || variants[0].label !== "Standard";
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(() => variants.find(option => option.label === initialSize && option.stock !== 0)?.id ?? null);
 
   const choice = variants.find(option => option.id === selectedSize && option.stock !== 0);
 

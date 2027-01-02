@@ -133,3 +133,7 @@ events in PowerShell using the following command.
 ```powershell
 Get-Content tests/stack-webhook.mjs -Raw | docker compose -p ministore-unified exec -T stripe node --input-type=module
 ```
+
+## Search visibility
+
+Local WordPress and Next remain excluded. An empty /sitemap.xml is expected. Use [the SEO checks](seo.md) to verify the public response and [the editor guide](seo-guide.md) to review settings. No plugin installation or seed is required.

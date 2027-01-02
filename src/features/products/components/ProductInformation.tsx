@@ -50,9 +50,11 @@ function Stars({ rating, label = true }: { rating: number; label?: boolean }) {
 
 export default function ProductInformation({
   product,
+  initialSize,
   recommendations,
 }: {
   product: Product;
+  initialSize?: string;
   recommendations: Product[];
 }) {
   const images = product.images?.length ? product.images : [product.image];
@@ -155,7 +157,8 @@ export default function ProductInformation({
             {product.description}
           </p>
           <ProductActions
-            key={product.id}
+            key={product.id + ":" + initialSize}
+            initialSize={initialSize}
             product={product}
             available={(product.stock ?? 1) > 0}
           />

@@ -3,6 +3,9 @@ import { PageContainer } from "@/components/ui/Layout";
 import { getCurrentSessionId } from "@/features/shop/actions/shop";
 import { wooOrders } from "@/features/orders/woo-orders";
 import { formatMoney } from "@/utils/money";
+
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function OrdersPage() {
   const sessionId = await getCurrentSessionId();
   const orders = sessionId ? await wooOrders(sessionId) : [];

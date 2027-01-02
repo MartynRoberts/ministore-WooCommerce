@@ -1,14 +1,12 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl } from "@/lib/site-url";
+import { getStore } from "@/lib/seo/store";
 
-export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getSiteUrl();
-  return {
-    rules: {
-      userAgent: "*",
-      allow: ["/", "/products"],
-      disallow: ["/admin/", "/api/", "/checkout", "/favourites", "/orders"],
-    },
-    sitemap: `${baseUrl}/sitemap.xml`,
-  };
+export const dynamic = "force-dynamic";
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const { base, enabled, live } = await getStore();
+  return live ? {
+    rules: { userAgent: "*", allow: "/", disallow: ["/wp-admin/", "/wp-json/", "/api/"] },
+    sitemap: enabled ? base + "/sitemap.xml" : undefined,
+  } : { rules: { userAgent: "*", disallow: "/" } };
 }

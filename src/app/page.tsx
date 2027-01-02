@@ -1,17 +1,19 @@
 import { getContent } from "@/lib/content";
 import { api } from "@/lib/api";
-import type { Metadata } from "next";
+import { getStore } from "@/lib/seo/store";
+import { home, metadata } from "@/lib/seo/model";
 import StoreHome from "./_components/StoreHome";
+import SearchGraph from "./_components/SearchGraph";
 
-export const metadata: Metadata = {
-  title: { absolute: "Mini Store | Ecommerce Portfolio Demo" },
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata() {
+  const store = await getStore();
+  return metadata(store, home(store));
+}
 
 export default async function HomePage() {
-  const [products, content] = await Promise.all([
-    api.getProducts(),
-    getContent(),
-  ]);
-  return <StoreHome content={content} products={products} />;
+  const [products, content, store] = await Promise.all([api.getProducts(), getContent(), getStore()]);
+  return <>
+    <SearchGraph store={store} page={home(store)} />
+    <StoreHome content={content} products={products} />
+  </>;
 }
