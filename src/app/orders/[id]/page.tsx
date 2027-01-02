@@ -60,8 +60,7 @@ export default async function OrderPage({ params }: Props) {
     <PageContainer>
       {(order.method === "cod" || order.paid) && <OrderAnalytics
         orderId={order.id}
-        total={order.quote.total / 100}
-        currency={order.quote.currency}
+        paid={order.paid && (order.method !== "cod" || status === "completed")}
         itemCount={order.quote.lines.reduce((sum, line) => sum + line.quantity, 0)}
         deliveryMethod={order.quote.deliveryMethod}
         paymentStatus={order.method + "-" + status}

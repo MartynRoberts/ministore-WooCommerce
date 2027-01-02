@@ -5,15 +5,13 @@ import { trackEvent } from "@/lib/analytics";
 
 export default function OrderAnalytics({
   orderId,
-  total,
-  currency,
+  paid,
   itemCount,
   deliveryMethod,
   paymentStatus,
 }: {
   orderId: string;
-  total: number;
-  currency: string;
+  paid: boolean;
   itemCount: number;
   deliveryMethod: string;
   paymentStatus: string;
@@ -21,10 +19,19 @@ export default function OrderAnalytics({
   useEffect(() => {
     const storageKey = `ministore:analytics:order:${orderId}`;
     const send = () => {
-      if (sessionStorage.getItem(storageKey)) return true;
-      const sent = trackEvent("order_placed", { total, currency, item_count: itemCount, delivery_method: deliveryMethod, payment_status: paymentStatus });
-      if (sent) sessionStorage.setItem(storageKey, "1");
-      return sent;
+      try {
+        if (!sessionStorage.getItem(storageKey)) {
+          if (!trackEvent("order_placed", { item_count: itemCount, delivery_method: deliveryMethod, payment_status: paymentStatus })) return false;
+          sessionStorage.setItem(storageKey, "1");
+        }
+        if (paid && !sessionStorage.getItem(storageKey + ":paid")) {
+          if (!trackEvent("payment_confirmed")) return false;
+          sessionStorage.setItem(storageKey + ":paid", "1");
+        }
+      } catch {
+        // Skip tracking when the browser blocks the duplicate guard.
+      }
+      return true;
     };
     if (send()) return;
     const interval = window.setInterval(() => {
@@ -35,7 +42,7 @@ export default function OrderAnalytics({
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
-  }, [currency, deliveryMethod, itemCount, orderId, paymentStatus, total]);
+  }, [deliveryMethod, itemCount, orderId, paymentStatus, paid]);
 
   return null;
 }
